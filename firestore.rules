@@ -1,0 +1,91 @@
+rules_version = '2';
+
+// MessMate security rules
+// - Everyone in a mess can read and edit meals and expenses.
+// - Only admins can change the mess, add/remove/change members and send invites.
+// - People join only through an invite sent to their Google account email.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function userPath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function link() { return get(userPath()).data; }
+    function memberPath(messId, memberId) { return /databases/$(database)/documents/messes/$(messId)/members/$(memberId); }
+
+    // Signed in, linked to this mess, and still a member of it
+    function isMember(messId) {
+      return signedIn()
+        && exists(userPath())
+        && link().messId == messId
+        && exists(memberPath(messId, link().memberId))
+        && get(memberPath(messId, link().memberId)).data.uid == request.auth.uid;
+    }
+    function isAdmin(messId) {
+      return isMember(messId) && get(memberPath(messId, link().memberId)).data.role == 'Admin';
+    }
+    function validMember() {
+      let d = request.resource.data;
+      return d.name is string && d.name.size() > 0 && d.name.size() <= 30
+        && d.role in ['Admin', 'Member']
+        && d.color is int
+        && (d.email == null || d.email is string)
+        && (d.uid == null || d.uid is string);
+    }
+
+    // Which mess (and member) a signed-in account belongs to
+    match /users/{uid} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['messId', 'memberId'])
+        && getAfter(memberPath(request.resource.data.messId, request.resource.data.memberId)).data.uid == uid;
+    }
+
+    // Invites are keyed by email; only that person can see theirs
+    match /invites/{email} {
+      allow read: if signedIn() && myEmail() == email;
+      allow create, update: if isAdmin(request.resource.data.messId) && email == email.lower();
+      allow delete: if signedIn() && (myEmail() == email || isAdmin(resource.data.messId));
+    }
+
+    match /messes/{messId} {
+      allow read: if isMember(messId);
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60;
+      allow update: if isAdmin(messId) && request.resource.data.ownerUid == resource.data.ownerUid;
+
+      match /members/{memberId} {
+        allow read: if isMember(messId);
+        // The first admin, written in the same batch that creates the mess
+        allow create: if signedIn()
+          && !exists(/databases/$(database)/documents/messes/$(messId))
+          && getAfter(/databases/$(database)/documents/messes/$(messId)).data.ownerUid == request.auth.uid
+          && validMember()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.role == 'Admin';
+        allow create, update: if isAdmin(messId) && validMember();
+        allow delete: if isAdmin(messId);
+        // An invited person links their own account, and changes nothing else
+        allow update: if signedIn()
+          && resource.data.uid == null
+          && resource.data.email == myEmail()
+          && request.auth.token.email_verified == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid'])
+          && request.resource.data.uid == request.auth.uid;
+      }
+
+      // Meals and expenses: any member may edit
+      match /days/{date} {
+        allow read, write: if isMember(messId);
+      }
+      match /expenses/{expenseId} {
+        allow read, write: if isMember(messId);
+      }
+      // Activity log: append-only, and you can only log as yourself
+      match /log/{entryId} {
+        allow read: if isMember(messId);
+        allow create: if isMember(messId) && request.resource.data.by == link().memberId;
+      }
+    }
+  }
+}

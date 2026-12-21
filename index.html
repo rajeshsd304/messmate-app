@@ -1,0 +1,1961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MessMate — Meal Manager</title>
+  <script>
+    // Apply theme before paint: saved choice, else the system setting
+    try {
+      var t = localStorage.getItem('messmate-theme');
+      if (t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
+    } catch (e) {}
+  </script>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    window.tailwind = window.tailwind || {};
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'chart-groceries': '#0F766E', 'chart-bazar': '#10B981', 'chart-utilities': '#94A3B8',
+            'avatar-mint-bg': '#DCFCE7', 'avatar-mint-text': '#166534',
+            'avatar-amber-bg': '#FEF3C7', 'avatar-amber-text': '#92400E',
+            'avatar-indigo-bg': '#E0E7FF', 'avatar-indigo-text': '#3730A3',
+            'avatar-rose-bg': '#FFE4E6', 'avatar-rose-text': '#9F1239',
+            'avatar-sky-bg': '#E0F2FE', 'avatar-sky-text': '#075985',
+            'avatar-violet-bg': '#EDE9FE', 'avatar-violet-text': '#5B21B6',
+            'light-primary': '#0F766E', 'light-on-primary': '#FFFFFF', 'light-primary-hover': '#0D9488',
+            'light-primary-container': '#ECFDF5', 'light-on-primary-container': '#0F766E',
+            'light-surface': '#F8FAFC', 'light-surface-card': '#FFFFFF', 'light-on-surface': '#0F172A',
+            'light-on-surface-body': '#334155', 'light-on-surface-variant': '#64748B', 'light-outline': '#E2E8F0',
+            'light-success': '#15803D', 'light-success-container': '#DCFCE7', 'light-on-success-container': '#166534',
+            'light-danger': '#DC2626', 'light-danger-container': '#FEE2E2', 'light-on-danger-container': '#991B1B',
+            // Dark theme: true black background
+            'dark-primary': '#10B981', 'dark-on-primary': '#00201D', 'dark-primary-hover': '#34D399',
+            'dark-primary-container': '#022C22', 'dark-on-primary-container': '#6EE7B7',
+            'dark-surface': '#000000', 'dark-surface-card': '#0A0A0A', 'dark-surface-hover': '#171717',
+            'dark-on-surface': '#FAFAFA', 'dark-on-surface-body': '#D4D4D4', 'dark-on-surface-variant': '#A3A3A3',
+            'dark-outline': '#262626',
+            'dark-success': '#4ADE80', 'dark-success-container': '#052E16', 'dark-on-success-container': '#BBF7D0',
+            'dark-danger': '#F87171', 'dark-danger-container': '#450A0A', 'dark-on-danger-container': '#FECACA',
+          },
+          borderRadius: { sm: '6px', md: '10px', lg: '16px', full: '9999px' },
+          spacing: { 'sidebar-w': '250px' },
+          fontFamily: {
+            display: ['"Plus Jakarta Sans"', 'sans-serif'], headline: ['"Plus Jakarta Sans"', 'sans-serif'],
+            title: ['"Plus Jakarta Sans"', 'sans-serif'], body: ['"Inter"', 'sans-serif'],
+            label: ['"Inter"', 'sans-serif'], mono: ['"Spline Sans Mono"', 'monospace'],
+          },
+          fontSize: {
+            'display-kpi': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+            'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '700' }],
+            'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+            'title-sm': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+            'body-medium': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+            'label-caps': ['12px', { lineHeight: '16px', letterSpacing: '0.6px', fontWeight: '600' }],
+            'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+            'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+          },
+          transitionDuration: { 'state-change': '150ms' },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&family=Inter:wght@400;500;600&family=Spline+Sans+Mono:wght@500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display:inline-block; width:1em; height:1em; line-height:1 !important; overflow:hidden; white-space:nowrap; vertical-align:middle; }
+    [hidden] { display: none !important; }
+    html.dark { color-scheme: dark; background: #000; }
+    #sidebar.drawer-open { display:flex !important; flex-direction:column; justify-content:space-between; position:fixed; top:0; bottom:0; left:0; width:250px; z-index:50; height:100vh; }
+    dialog::backdrop { background: rgba(0, 0, 0, .55); }
+    .card { box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+    .sheet input::-webkit-inner-spin-button, .sheet input::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+    .sheet input { -moz-appearance:textfield; }
+    @media print {
+      .no-print, #sidebar, #drawer-backdrop { display:none !important; }
+      html, body { background:#fff !important; color:#000 !important; }
+      main { padding:0 !important; }
+      .card { box-shadow:none !important; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+<div class="min-h-screen flex flex-col md:flex-row">
+
+  <!-- Mobile header -->
+  <header class="no-print md:hidden flex items-center justify-between px-4 py-3 bg-light-surface-card dark:bg-dark-surface-card border-b border-light-outline dark:border-dark-outline sticky top-0 z-30">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">restaurant</span>
+      </div>
+      <div>
+        <span class="font-headline text-title-sm block leading-none">MessMate</span>
+        <span class="brand-sub font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Meal Manager</span>
+      </div>
+    </div>
+    <button id="mobile-menu-btn" type="button" aria-label="Open navigation menu" aria-expanded="false" class="inline-flex items-center justify-center w-9 h-9 rounded-md border border-light-outline dark:border-dark-outline">
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+    </button>
+  </header>
+  <div id="drawer-backdrop" class="fixed inset-0 bg-black/50 z-40 md:hidden" hidden></div>
+
+  <!-- Sidebar -->
+  <aside id="sidebar" aria-label="Primary Navigation" class="hidden md:flex md:flex-col md:justify-between md:w-sidebar-w shrink-0 md:sticky md:top-0 md:h-screen bg-light-surface-card dark:bg-dark-surface-card border-r border-light-outline dark:border-dark-outline p-5 overflow-y-auto">
+    <div class="flex flex-col gap-6">
+      <div class="flex items-center gap-3 px-1">
+        <div class="w-10 h-10 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">restaurant</span>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-headline text-title-sm leading-tight">MessMate</span>
+          <span class="brand-sub font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Meal Manager</span>
+        </div>
+      </div>
+      <nav id="nav" class="flex flex-col gap-1.5"></nav>
+    </div>
+
+    <div class="flex flex-col gap-3 pt-5 mt-6 border-t border-light-outline dark:border-dark-outline">
+      <button id="theme-toggle" type="button" aria-label="Toggle dark mode" class="flex items-center justify-between w-full px-3.5 py-2.5 rounded-md bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change">
+        <span class="flex items-center gap-2.5">
+          <span id="theme-icon" class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">light_mode</span>
+          <span id="theme-label" class="font-label text-label-sm">Light Mode</span>
+        </span>
+        <span class="w-8 h-[18px] rounded-full bg-light-outline dark:bg-dark-primary p-0.5 flex items-center transition-colors duration-state-change">
+          <span class="w-3.5 h-3.5 rounded-full bg-light-surface-card dark:bg-black dark:translate-x-3.5 transition-transform duration-state-change"></span>
+        </span>
+      </button>
+      <p id="sync-status" hidden></p>
+      <button id="sidebar-user" type="button" class="flex items-center gap-3 px-2 py-1.5 rounded-md text-left hover:bg-light-surface dark:hover:bg-dark-surface-hover transition-colors duration-state-change" aria-label="Switch user"></button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="flex-1 min-w-0 p-5 md:p-8">
+    <div class="max-w-[1280px] mx-auto flex flex-col gap-6">
+      <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex flex-col gap-1">
+          <h1 id="page-title" class="font-headline text-headline-lg">Dashboard</h1>
+          <p id="page-sub" class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></p>
+        </div>
+        <div class="no-print flex flex-wrap items-center gap-3">
+          <div class="relative">
+            <label for="month-select" class="sr-only">Select Month</label>
+            <select id="month-select" class="appearance-none bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline text-body-medium rounded-md pl-3.5 pr-9 py-2.5 bg-none focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary cursor-pointer" style="background-image:none"></select>
+            <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" aria-hidden="true">expand_more</span>
+          </div>
+          <div id="qa-wrap" class="relative">
+            <button id="quick-actions-btn" type="button" aria-haspopup="menu" aria-expanded="false" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-light-surface-card dark:bg-dark-surface-card hover:bg-light-surface dark:hover:bg-dark-surface-hover border border-light-outline dark:border-dark-outline transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">bolt</span>
+              <span class="text-body-medium">Quick Actions</span>
+            </button>
+            <div id="quick-actions-menu" role="menu" hidden class="absolute right-0 mt-2 w-56 z-30 rounded-md border border-light-outline dark:border-dark-outline bg-light-surface-card dark:bg-dark-surface-card shadow-lg p-1.5 flex flex-col">
+              <button type="button" role="menuitem" data-quick="meal" class="flex items-center gap-2.5 px-3 py-2 rounded-sm text-left text-body-md hover:bg-light-surface dark:hover:bg-dark-surface-hover"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">restaurant</span>Log meals</button>
+              <button type="button" role="menuitem" data-quick="expense" class="flex items-center gap-2.5 px-3 py-2 rounded-sm text-left text-body-md hover:bg-light-surface dark:hover:bg-dark-surface-hover"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">payments</span>Add expense</button>
+              <button type="button" role="menuitem" data-quick="member" class="flex items-center gap-2.5 px-3 py-2 rounded-sm text-left text-body-md hover:bg-light-surface dark:hover:bg-dark-surface-hover"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>Add member</button>
+              <button type="button" role="menuitem" data-quick="export" class="flex items-center gap-2.5 px-3 py-2 rounded-sm text-left text-body-md hover:bg-light-surface dark:hover:bg-dark-surface-hover"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>Download backup</button>
+              <div class="my-1 border-t border-light-outline dark:border-dark-outline"></div>
+              <button type="button" role="menuitem" data-quick="reset" class="flex items-center gap-2.5 px-3 py-2 rounded-sm text-left text-body-md hover:bg-light-surface dark:hover:bg-dark-surface-hover"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">restart_alt</span>Load sample data</button>
+              <button type="button" role="menuitem" data-quick="clear" class="flex items-center gap-2.5 px-3 py-2 rounded-sm text-left text-body-md text-light-danger dark:text-dark-danger hover:bg-light-surface dark:hover:bg-dark-surface-hover"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete_sweep</span><span id="qa-clear-text">Clear all data</span></button>
+            </div>
+          </div>
+          <button id="add-btn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-light-primary dark:bg-dark-primary hover:bg-light-primary-hover dark:hover:bg-dark-primary-hover text-light-on-primary dark:text-dark-on-primary transition-colors duration-state-change shadow-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span class="text-body-medium">Add Expense / Meal</span>
+          </button>
+        </div>
+      </header>
+
+      <div id="view-dashboard" class="flex flex-col gap-6"></div>
+      <div id="view-meals" class="flex flex-col gap-6" hidden></div>
+      <div id="view-expenses" class="flex flex-col gap-6" hidden></div>
+      <div id="view-members" class="flex flex-col gap-6" hidden></div>
+      <div id="view-reports" class="flex flex-col gap-6" hidden></div>
+    </div>
+  </main>
+</div>
+
+<!-- Add / edit entry dialog -->
+<dialog id="entry-dialog" class="rounded-lg p-0 border border-light-outline dark:border-dark-outline bg-light-surface-card dark:bg-dark-surface-card text-light-on-surface dark:text-dark-on-surface shadow-xl">
+  <form id="entry-form" class="p-6 flex flex-col gap-4 w-[min(440px,88vw)]" novalidate>
+    <div class="flex items-center justify-between">
+      <h2 id="entry-title" class="font-headline text-headline-md">Add Expense / Meal</h2>
+      <button type="button" data-close aria-label="Close" class="w-8 h-8 inline-flex items-center justify-center rounded-md hover:bg-light-surface dark:hover:bg-dark-surface-hover"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span></button>
+    </div>
+    <div id="kind-switch" class="grid grid-cols-2 p-1 rounded-md bg-light-surface dark:bg-black border border-light-outline dark:border-dark-outline" role="radiogroup" aria-label="Entry type">
+      <label class="cursor-pointer"><input type="radio" name="kind" value="expense" class="peer sr-only" checked><span class="block text-center px-3 py-1.5 rounded-sm text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant peer-checked:bg-light-surface-card dark:peer-checked:bg-dark-surface-hover peer-checked:text-light-on-surface dark:peer-checked:text-dark-on-surface peer-checked:shadow-sm">Expense</span></label>
+      <label class="cursor-pointer"><input type="radio" name="kind" value="meal" class="peer sr-only"><span class="block text-center px-3 py-1.5 rounded-sm text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant peer-checked:bg-light-surface-card dark:peer-checked:bg-dark-surface-hover peer-checked:text-light-on-surface dark:peer-checked:text-dark-on-surface peer-checked:shadow-sm">Meal</span></label>
+    </div>
+    <div id="date-member-grid" class="grid grid-cols-2 gap-3">
+      <label class="flex flex-col gap-1.5">
+        <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Date</span>
+        <input name="date" type="date" required class="rounded-md border-light-outline dark:border-dark-outline bg-light-surface-card dark:bg-black text-body-md focus:border-light-primary focus:ring-light-primary dark:focus:ring-dark-primary">
+      </label>
+      <label id="member-wrap" class="flex flex-col gap-1.5">
+        <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Paid by</span>
+        <select name="member" class="rounded-md border-light-outline dark:border-dark-outline bg-light-surface-card dark:bg-black text-body-md focus:border-light-primary focus:ring-light-primary dark:focus:ring-dark-primary"></select>
+      </label>
+    </div>
+    <div id="expense-fields" class="flex flex-col gap-4">
+      <div class="grid grid-cols-2 gap-3">
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Category</span>
+          <select name="category" class="rounded-md border-light-outline dark:border-dark-outline bg-light-surface-card dark:bg-black text-body-md focus:border-light-primary focus:ring-light-primary dark:focus:ring-dark-primary"></select>
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Amount (৳)</span>
+          <input name="amount" type="number" min="1" step="1" inputmode="numeric" placeholder="450" class="rounded-md border-light-outline dark:border-dark-outline bg-light-surface-card dark:bg-black text-body-md tabular-nums focus:border-light-primary focus:ring-light-primary dark:focus:ring-dark-primary">
+        </label>
+      </div>
+      <label class="flex flex-col gap-1.5">
+        <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Description (optional)</span>
+        <input name="note" type="text" maxlength="80" placeholder="e.g. Vegetables & fish" class="rounded-md border-light-outline dark:border-dark-outline bg-light-surface-card dark:bg-black text-body-md focus:border-light-primary focus:ring-light-primary dark:focus:ring-dark-primary">
+      </label>
+    </div>
+    <div id="meal-fields" class="flex flex-col gap-2" hidden>
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Who ate? <span class="opacity-75">(guests = extra meals charged to that member)</span></span>
+        <span class="flex gap-1.5">
+          <button type="button" data-all-slot="0" class="px-2.5 py-1 rounded-md border border-light-outline dark:border-dark-outline text-label-sm hover:bg-light-surface dark:hover:bg-dark-surface-hover">All lunch</button>
+          <button type="button" data-all-slot="1" class="px-2.5 py-1 rounded-md border border-light-outline dark:border-dark-outline text-label-sm hover:bg-light-surface dark:hover:bg-dark-surface-hover">All dinner</button>
+        </span>
+      </div>
+      <div id="dialog-meals" class="flex flex-col max-h-[45vh] overflow-y-auto"></div>
+    </div>
+    <p id="form-error" class="text-label-sm text-light-danger dark:text-dark-danger" hidden></p>
+    <div class="flex justify-end gap-3 pt-1">
+      <button type="button" data-close class="px-4 py-2.5 rounded-md border border-light-outline dark:border-dark-outline text-body-medium hover:bg-light-surface dark:hover:bg-dark-surface-hover">Cancel</button>
+      <button type="submit" class="px-4 py-2.5 rounded-md bg-light-primary dark:bg-dark-primary hover:bg-light-primary-hover dark:hover:bg-dark-primary-hover text-light-on-primary dark:text-dark-on-primary text-body-medium">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Sign-in (switch user) dialog -->
+<dialog id="user-dialog" class="rounded-lg p-0 border border-light-outline dark:border-dark-outline bg-light-surface-card dark:bg-dark-surface-card text-light-on-surface dark:text-dark-on-surface shadow-xl">
+  <div class="p-6 flex flex-col gap-4 w-[min(420px,88vw)]">
+    <div class="flex items-center justify-between gap-3">
+      <h2 id="user-title" class="font-headline text-headline-md">Who's using MessMate?</h2>
+      <button type="button" id="user-close" aria-label="Close" class="w-8 h-8 inline-flex items-center justify-center rounded-md hover:bg-light-surface dark:hover:bg-dark-surface-hover"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span></button>
+    </div>
+    <div id="user-pick" class="flex flex-col gap-3">
+      <p class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Pick your name. Admins confirm with their PIN.</p>
+      <div id="user-list" class="flex flex-col gap-2 max-h-[55vh] overflow-y-auto"></div>
+    </div>
+    <form id="pin-form" class="flex flex-col gap-3" novalidate hidden>
+      <div id="pin-who" class="flex items-center gap-3"></div>
+      <p id="pin-help" class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></p>
+      <label class="flex flex-col gap-1.5"><span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">PIN (4–6 digits)</span>
+        <input id="pin-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" class="rounded-md border-light-outline dark:border-dark-outline bg-light-surface-card dark:bg-black text-body-md tracking-[0.4em] focus:border-light-primary focus:ring-light-primary dark:focus:ring-dark-primary"></label>
+      <label id="pin2-wrap" class="flex flex-col gap-1.5"><span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Confirm PIN</span>
+        <input id="pin2-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" class="rounded-md border-light-outline dark:border-dark-outline bg-light-surface-card dark:bg-black text-body-md tracking-[0.4em] focus:border-light-primary focus:ring-light-primary dark:focus:ring-dark-primary"></label>
+      <p id="pin-error" class="text-label-sm text-light-danger dark:text-dark-danger" hidden></p>
+      <div class="flex justify-between gap-3 pt-1">
+        <button type="button" id="pin-back" class="px-4 py-2.5 rounded-md border border-light-outline dark:border-dark-outline text-body-medium hover:bg-light-surface dark:hover:bg-dark-surface-hover">Back</button>
+        <button type="submit" class="px-4 py-2.5 rounded-md bg-light-primary dark:bg-dark-primary hover:bg-light-primary-hover dark:hover:bg-dark-primary-hover text-light-on-primary dark:text-dark-on-primary text-body-medium">Continue</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<!-- Online mode: sign in / join / create screens -->
+<div id="cloud-screen" class="fixed inset-0 z-[60] overflow-y-auto bg-light-surface dark:bg-dark-surface" hidden>
+  <div class="min-h-full flex items-center justify-center p-5">
+    <div id="cloud-card" class="card w-full max-w-md bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline rounded-lg p-6 sm:p-8 flex flex-col gap-5"></div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite" hidden class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-md bg-light-on-surface dark:bg-dark-on-surface text-light-surface-card dark:text-black text-body-medium shadow-lg"></div>
+
+<script src="firebase-config.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---------- Constants ----------
+  var CATEGORIES = [
+    { key: 'groceries', label: 'Groceries/Chal',     color: '#0F766E' },
+    { key: 'bazar',     label: 'Bazar/Vegetables',   color: '#10B981' },
+    { key: 'utilities', label: 'Utilities & Others', color: '#94A3B8' },
+  ];
+  var CAT = {}; CATEGORIES.forEach(function (c) { CAT[c.key] = c; });
+  var PALETTE = [
+    { avatar: 'bg-avatar-mint-bg text-avatar-mint-text',     chart: '#0F766E' },
+    { avatar: 'bg-avatar-amber-bg text-avatar-amber-text',   chart: '#10B981' },
+    { avatar: 'bg-avatar-indigo-bg text-avatar-indigo-text', chart: '#94A3B8' },
+    { avatar: 'bg-avatar-rose-bg text-avatar-rose-text',     chart: '#F59E0B' },
+    { avatar: 'bg-avatar-sky-bg text-avatar-sky-text',       chart: '#6366F1' },
+    { avatar: 'bg-avatar-violet-bg text-avatar-violet-text', chart: '#EC4899' },
+  ];
+  var NAV = [
+    { id: 'dashboard', label: 'Dashboard', icon: 'grid_view',       sub: 'Overview of your mess finances, meals, and member balances' },
+    { id: 'meals',     label: 'Meals',     icon: 'restaurant_menu', sub: 'Pick a day on the calendar, then mark lunch and dinner for everyone' },
+    { id: 'expenses',  label: 'Expenses',  icon: 'shopping_cart',   sub: 'Every bazar, grocery and utility cost' },
+    { id: 'members',   label: 'Members',   icon: 'group',           sub: 'People in your mess, their roles and balances' },
+    { id: 'reports',   label: 'Reports',   icon: 'description',     sub: 'Month-end settlement and summaries' },
+  ];
+  var STORE_KEY = 'messmate-data-v2', MONTH_KEY = 'messmate-month', USER_KEY = 'messmate-user';
+  // Online mode is on when firebase-config.js holds a Firebase config
+  var FB_CFG = (window.MESSMATE_FIREBASE && window.MESSMATE_FIREBASE.apiKey) ? window.MESSMATE_FIREBASE : null;
+  var cloud = null;   // set while connected to a shared mess
+
+  // Shared class strings
+  var VAR = 'text-light-on-surface-variant dark:text-dark-on-surface-variant';
+  var CARD = 'card bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline rounded-lg';
+  var INPUT = 'rounded-md border-light-outline dark:border-dark-outline bg-light-surface-card dark:bg-black text-body-md focus:border-light-primary focus:ring-light-primary dark:focus:ring-dark-primary';
+  var BTN_P = 'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-light-primary dark:bg-dark-primary hover:bg-light-primary-hover dark:hover:bg-dark-primary-hover text-light-on-primary dark:text-dark-on-primary text-body-medium transition-colors duration-state-change shadow-sm';
+  var BTN_S = 'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-light-surface-card dark:bg-dark-surface-card hover:bg-light-surface dark:hover:bg-dark-surface-hover border border-light-outline dark:border-dark-outline text-body-medium transition-colors duration-state-change';
+  var ICON_BTN = 'w-8 h-8 inline-flex items-center justify-center rounded-md ' + VAR + ' hover:bg-light-surface dark:hover:bg-dark-surface-hover hover:text-light-on-surface dark:hover:text-dark-on-surface';
+  var TH = 'px-3 py-2.5 font-label text-label-caps uppercase ' + VAR;
+  var BADGE_OK = 'bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container';
+  var BADGE_BAD = 'bg-light-danger-container dark:bg-dark-danger-container text-light-on-danger-container dark:text-dark-on-danger-container';
+  var BADGE_NEUTRAL = 'bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container';
+
+  // ---------- Helpers ----------
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function todayStr() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function parseDate(s) { var p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+  function isValidDate(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(parseDate(s).getTime()); }
+  function monthLabel(ym) { var p = ym.split('-').map(Number); return new Date(p[0], p[1] - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }); }
+  function daysInMonth(ym) { var p = ym.split('-').map(Number); return new Date(p[0], p[1], 0).getDate(); }
+  function fmtDate(s) { return parseDate(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
+  function dayLabel(s) { return parseDate(s).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
+  function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
+  function taka(n) { return '৳' + Math.round(n).toLocaleString('en-US'); }
+  function signedTaka(n) { return n < 0 ? '-' + taka(-n) : n > 0 ? '+' + taka(n) : taka(0); }
+  function num(n) { return Number.isInteger(n) ? String(n) : n.toFixed(1); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function uid(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function initial(name) { return (Array.from(name.trim())[0] || '?').toUpperCase(); }
+  function isoOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function shiftDate(s, n) { var d = parseDate(s); d.setDate(d.getDate() + n); return isoOf(d); }
+  // A member's meals on one day: [lunch 0/1, dinner 0/1, guest meals 0+]
+  function mealsOf(v) { return v ? (v[0] ? 1 : 0) + (v[1] ? 1 : 0) + (v[2] || 0) : 0; }
+  // Lightweight PIN fingerprint (FNV-1a). Keeps casual users out of admin on a shared device; not real security.
+  function pinHash(id, pin) {
+    var h = 0x811c9dc5, str = 'messmate:' + id + ':' + pin;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(16);
+  }
+  function timeAgo(ts) {
+    var sec = (Date.now() - ts) / 1000;
+    if (sec < 60) return 'just now';
+    if (sec < 3600) return Math.floor(sec / 60) + ' min ago';
+    if (sec < 86400) return Math.floor(sec / 3600) + ' h ago';
+    return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+
+  // ---------- Sample data (matches the design: September 2026) ----------
+  function buildSample() {
+    var members = [
+      { id: 'm1', name: 'Rajesh', role: 'Admin',  color: 0 },
+      { id: 'm2', name: 'Fuad',   role: 'Member', color: 1 },
+      { id: 'm3', name: 'Tushar', role: 'Member', color: 2 },
+    ];
+    // Deterministic lunch/dinner pattern for Sep 1–28
+    var lunchOdds = [5, 8, 7], dinnerOdds = [9, 10, 9], meals = {};
+    for (var d = 1; d <= 28; d++) {
+      members.forEach(function (m, mi) {
+        var h = (d * 7 + mi * 13 + (d % 5) * 3) % 10;
+        var l = h < lunchOdds[mi] ? 1 : 0, dn = h < dinnerOdds[mi] ? 1 : 0;
+        var g = (mi === 1 && d % 9 === 0) || (mi === 2 && d === 20) ? 1 : 0;
+        if (l || dn || g) (meals['2026-09-' + pad(d)] = meals['2026-09-' + pad(d)] || {})[m.id] = [l, dn, g];
+      });
+    }
+    var E = [
+      ['2026-09-01', 'm2', 'groceries', 1800, 'Oil, dal & spices'],
+      ['2026-09-02', 'm1', 'groceries', 1500, 'Rice (chal) 25 kg'],
+      ['2026-09-05', 'm2', 'utilities', 1167, 'Electricity bill'],
+      ['2026-09-06', 'm1', 'bazar', 450, 'Vegetables & fish'],
+      ['2026-09-09', 'm2', 'bazar', 612, 'Chicken & vegetables'],
+      ['2026-09-12', 'm3', 'bazar', 739, 'Fish & vegetables'],
+      ['2026-09-14', 'm3', 'groceries', 1322, 'Rice & flour'],
+      ['2026-09-15', 'm1', 'utilities', 400, 'Gas cylinder'],
+      ['2026-09-20', 'm1', 'bazar', 380, 'Vegetables'],
+      ['2026-09-23', 'm2', 'bazar', 400, 'Eggs & vegetables'],
+      ['2026-09-25', 'm3', 'utilities', 1000, 'Internet & cleaning'],
+      ['2026-09-26', 'm3', 'bazar', 500, 'Vegetables'],
+    ];
+    var expenses = E.map(function (e, i) { return { id: 'e' + (i + 1), date: e[0], memberId: e[1], category: e[2], amount: e[3], note: e[4], by: e[1] }; });
+    return { version: 4, members: members, meals: meals, expenses: expenses, log: [] };
+  }
+  function emptyData() { return { version: 4, members: [], meals: {}, expenses: [], log: [] }; }
+  // Older saves: a meal count per day (v2) or [lunch, dinner] (v3); convert to [lunch, dinner, guests]
+  function migrate(s) {
+    Object.keys(s.meals).forEach(function (date) {
+      var day = s.meals[date];
+      Object.keys(day).forEach(function (id) {
+        var v = day[id];
+        if (typeof v === 'number') v = [v > 0 ? 1 : 0, v > 1 ? 1 : 0];
+        if (!Array.isArray(v) || !mealsOf(v)) delete day[id]; else day[id] = [v[0] ? 1 : 0, v[1] ? 1 : 0, v[2] || 0];
+      });
+      if (!Object.keys(day).length) delete s.meals[date];
+    });
+    if (!Array.isArray(s.log)) s.log = [];
+    s.version = 4;
+    return s;
+  }
+
+  // ---------- State ----------
+  function load() {
+    try {
+      var s = JSON.parse(localStorage.getItem(STORE_KEY));
+      if (s && Array.isArray(s.members) && s.meals && typeof s.meals === 'object' && Array.isArray(s.expenses)) return s.version === 4 ? s : migrate(s);
+    } catch (e) {}
+    return buildSample();
+  }
+  function save() {
+    if (FB_CFG) { if (cloud && cloud.ready) pushDiff(); return; }
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  var state = FB_CFG ? emptyData() : load();
+
+  function latestDataMonth() {
+    var all = Object.keys(state.meals).concat(state.expenses.map(function (e) { return e.date; })).sort();
+    return all.length ? all[all.length - 1].slice(0, 7) : todayStr().slice(0, 7);
+  }
+  var month = (function () {
+    try { var m = localStorage.getItem(MONTH_KEY); if (m && /^\d{4}-\d{2}$/.test(m)) return m; } catch (e) {}
+    return latestDataMonth();
+  })();
+  function setMonth(m) {
+    var changed = m !== month;
+    month = m; try { localStorage.setItem(MONTH_KEY, m); } catch (e) {}
+    if (changed && cloud && cloud.ready) listenMonth();
+  }
+  function monthsList() {
+    if (cloud) {
+      var out = [], cur = cloud.firstMonth < month ? cloud.firstMonth : month, last = todayStr().slice(0, 7) > month ? todayStr().slice(0, 7) : month;
+      while (cur <= last && out.length < 240) { out.push(cur); var p = cur.split('-').map(Number); cur = isoOf(new Date(p[0], p[1], 1)).slice(0, 7); }
+      return out.reverse();
+    }
+    var set = {};
+    set[todayStr().slice(0, 7)] = 1; set[month] = 1;
+    Object.keys(state.meals).forEach(function (d) { set[d.slice(0, 7)] = 1; });
+    state.expenses.forEach(function (e) { set[e.date.slice(0, 7)] = 1; });
+    return Object.keys(set).sort().reverse();
+  }
+  function memberById(id) { return state.members.find(function (m) { return m.id === id; }); }
+
+  // Current user on this device. Admin rights come from the member's role.
+  var currentUserId = (function () { try { return localStorage.getItem(USER_KEY); } catch (e) { return null; } })();
+  function me() { return memberById(currentUserId); }
+  function hasAdmin() { return state.members.some(function (m) { return m.role === 'Admin'; }); }
+  // With no admin yet (fresh start), everyone may set things up
+  function isAdmin() { if (FB_CFG) return !!(me() && me().role === 'Admin'); return !hasAdmin() || !!(me() && me().role === 'Admin'); }
+  function setUser(id) { currentUserId = id || null; try { if (id) localStorage.setItem(USER_KEY, id); else localStorage.removeItem(USER_KEY); } catch (e) {} }
+  function logAct(msg) {
+    if (!Array.isArray(state.log)) state.log = [];
+    state.log.unshift({ id: uid('a'), t: Date.now(), by: currentUserId || null, msg: msg });
+    if (state.log.length > 300) state.log.length = 300;
+  }
+  function monthExpenses() { return state.expenses.filter(function (e) { return e.date.slice(0, 7) === month; }); }
+
+  function compute() {
+    var mealsBy = {}, lunchBy = {}, dinnerBy = {}, guestBy = {}, paidBy = {}, cats = {};
+    state.members.forEach(function (m) { mealsBy[m.id] = 0; lunchBy[m.id] = 0; dinnerBy[m.id] = 0; guestBy[m.id] = 0; paidBy[m.id] = 0; });
+    CATEGORIES.forEach(function (c) { cats[c.key] = 0; });
+    Object.keys(state.meals).forEach(function (d) {
+      if (d.slice(0, 7) !== month) return;
+      var day = state.meals[d];
+      Object.keys(day).forEach(function (id) {
+        if (!(id in mealsBy)) return;
+        var v = day[id];
+        lunchBy[id] += v[0] ? 1 : 0; dinnerBy[id] += v[1] ? 1 : 0; guestBy[id] += v[2] || 0; mealsBy[id] += mealsOf(v);
+      });
+    });
+    var exps = monthExpenses();
+    exps.forEach(function (e) {
+      cats[e.category] = (cats[e.category] || 0) + e.amount;
+      if (e.memberId in paidBy) paidBy[e.memberId] += e.amount;
+    });
+    var totalMeals = sum(Object.keys(mealsBy).map(function (k) { return mealsBy[k]; }));
+    var totalExp = sum(CATEGORIES.map(function (c) { return cats[c.key]; }));
+    var rate = totalMeals ? totalExp / totalMeals : 0;
+    var rows = state.members.map(function (m) {
+      var cost = Math.round(mealsBy[m.id] * rate);
+      return { m: m, meals: mealsBy[m.id], lunch: lunchBy[m.id], dinner: dinnerBy[m.id], guests: guestBy[m.id], cost: cost, paid: paidBy[m.id], bal: Math.round(paidBy[m.id] - cost) };
+    });
+    return { mealsBy: mealsBy, lunchBy: lunchBy, dinnerBy: dinnerBy, cats: cats, totalMeals: totalMeals, totalExp: totalExp, rate: rate, rows: rows, expCount: exps.length };
+  }
+
+  function transfers(rows) {
+    var d = rows.filter(function (r) { return r.bal < 0; }).map(function (r) { return { name: r.m.name, amt: -r.bal }; }).sort(function (a, b) { return b.amt - a.amt; });
+    var c = rows.filter(function (r) { return r.bal > 0; }).map(function (r) { return { name: r.m.name, amt: r.bal }; }).sort(function (a, b) { return b.amt - a.amt; });
+    var out = [], i = 0, j = 0;
+    while (i < d.length && j < c.length) {
+      var x = Math.min(d[i].amt, c[j].amt);
+      if (x > 0) out.push({ from: d[i].name, to: c[j].name, amt: x });
+      d[i].amt -= x; c[j].amt -= x;
+      if (d[i].amt <= 0) i++;
+      if (c[j].amt <= 0) j++;
+    }
+    return out;
+  }
+
+  // ---------- Shared UI pieces ----------
+  function avatar(m, size) {
+    var p = PALETTE[m.color % PALETTE.length];
+    return '<div class="' + (size || 'w-10 h-10 text-title-sm') + ' rounded-full ' + p.avatar + ' flex items-center justify-center shrink-0 font-title font-semibold" role="img" aria-label="' + esc(m.name) + ' avatar">' + esc(initial(m.name)) + '</div>';
+  }
+  function activityHTML(limit) {
+    var items = (state.log || []).slice(0, limit);
+    if (!items.length) return '<p class="text-body-md ' + VAR + '">No changes yet. Edits to meals, expenses and members will show up here.</p>';
+    return '<ul class="flex flex-col">' + items.map(function (a) {
+      var m = memberById(a.by);
+      return '<li class="flex items-start gap-2.5 py-2 border-t first:border-t-0 border-light-outline dark:border-dark-outline">' +
+        (m ? avatar(m, 'w-7 h-7 text-[11px]') : '<span class="w-7 h-7 rounded-full bg-light-surface dark:bg-dark-surface-hover flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[16px] ' + VAR + '" aria-hidden="true">person</span></span>') +
+        '<p class="text-body-md min-w-0 flex-1"><b class="font-semibold">' + (m ? esc(m.name) : 'Someone') + '</b> ' + esc(a.msg) +
+        '<span class="block font-label text-label-sm ' + VAR + '">' + timeAgo(a.t) + '</span></p></li>';
+    }).join('') + '</ul>';
+  }
+  function memberColor(m) { return PALETTE[m.color % PALETTE.length].chart; }
+  function emptyState(icon, title, text, href, cta) {
+    return '<div class="' + CARD + ' p-10 flex flex-col items-center text-center gap-3">' +
+      '<span class="w-12 h-12 rounded-full ' + BADGE_NEUTRAL + ' flex items-center justify-center"><span class="material-symbols-outlined text-[24px]" aria-hidden="true">' + icon + '</span></span>' +
+      '<h2 class="font-headline text-headline-md">' + title + '</h2><p class="text-body-md ' + VAR + ' max-w-sm">' + text + '</p>' +
+      (href ? '<a href="' + href + '" class="' + BTN_P + ' mt-1">' + cta + '</a>' : '') + '</div>';
+  }
+  function statusFor(bal) {
+    if (bal < 0) return { cls: 'text-light-danger dark:text-dark-danger', badge: BADGE_BAD, text: 'Needs to pay ' + taka(-bal) };
+    if (bal > 0) return { cls: 'text-light-success dark:text-dark-success', badge: BADGE_OK, text: 'Will receive ' + taka(bal) };
+    return { cls: '', badge: BADGE_NEUTRAL, text: 'Settled' };
+  }
+  function kv(label, value, cls) {
+    return '<div class="flex items-center justify-between"><span class="text-body-md ' + VAR + '">' + label + '</span>' +
+      '<span class="text-body-medium tabular-nums ' + (cls || '') + '">' + value + '</span></div>';
+  }
+  function kpiCard(title, icon, value, foot) {
+    return '<article class="' + CARD + ' h-full p-3.5 sm:p-5 flex flex-col justify-between gap-3">' +
+      '<header class="flex items-center justify-between gap-2"><h2 class="font-label text-label-caps uppercase ' + VAR + '">' + title + '</h2>' +
+      '<span class="w-9 h-9 rounded-md ' + BADGE_NEUTRAL + ' flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">' + icon + '</span></span></header>' +
+      '<div class="flex flex-col gap-1.5"><p class="font-display text-display-kpi tabular-nums">' + value + '</p>' + foot + '</div></article>';
+  }
+  function pill(text, cls, mono) {
+    return '<span class="inline-flex items-center px-2 py-0.5 rounded-full ' + cls + '"><span class="' + (mono ? 'font-mono text-mono-sm' : 'font-label text-label-sm') + ' tabular-nums">' + text + '</span></span>';
+  }
+
+  // ---------- Dashboard ----------
+  var chartMode = 'weekly';
+  function sumMeals(id, from, to) {
+    var s = 0;
+    for (var d = from; d <= to; d++) { var day = state.meals[month + '-' + pad(d)]; if (day) s += mealsOf(day[id]); }
+    return s;
+  }
+  function weeklyGroups() {
+    var dim = daysInMonth(month), g = [];
+    for (var s = 1; s <= dim; s += 7) {
+      var e = Math.min(dim, s + 6);
+      g.push({ label: 'Wk ' + (g.length + 1), hint: 'days ' + s + '–' + e, values: state.members.map(function (m) { return sumMeals(m.id, s, e); }) });
+    }
+    return g;
+  }
+  function dailyGroups() {
+    var dim = daysInMonth(month), end = 0;
+    for (var d = dim; d >= 1; d--) { var day = state.meals[month + '-' + pad(d)]; if (day && Object.keys(day).length) { end = d; break; } }
+    if (!end) end = Math.min(dim, 7);
+    var g = [];
+    for (var x = Math.max(1, end - 6); x <= end; x++) {
+      var date = month + '-' + pad(x);
+      g.push({ label: parseDate(date).toLocaleDateString('en-US', { weekday: 'short' }), sub: String(x), hint: fmtDate(date), values: state.members.map(function (m) { return sumMeals(m.id, x, x); }) });
+    }
+    return g;
+  }
+  function barChart(groups, t) {
+    var max = 0;
+    groups.forEach(function (g) { g.values.forEach(function (v) { if (v > max) max = v; }); });
+    var n = state.members.length, w = Math.max(5, Math.min(16, Math.floor(54 / Math.max(n, 1))));
+    var body = max === 0
+      ? '<div class="h-52 flex items-center justify-center text-body-md ' + VAR + ' border-b border-light-outline dark:border-dark-outline">No meals logged for ' + monthLabel(month) + ' yet.</div>'
+      : '<div class="h-52 flex items-end justify-between gap-2 pt-4 pb-2 px-1 border-b border-light-outline dark:border-dark-outline">' +
+        groups.map(function (g) {
+          return '<div class="flex-1 min-w-0 flex flex-col items-center gap-1.5"><div class="w-full flex items-end justify-center gap-1 h-40">' +
+            g.values.map(function (v, i) {
+              var m = state.members[i];
+              var h = v ? Math.max(3, Math.round(v / max * 92)) : 0;
+              return '<div class="rounded-t-sm transition-[height] duration-300" style="width:' + w + 'px;height:' + h + '%;background:' + memberColor(m) + '" title="' + esc(m.name) + ': ' + num(v) + ' meals (' + g.hint + ')"></div>';
+            }).join('') +
+            '</div><span class="font-label text-label-sm ' + VAR + ' leading-tight text-center">' + g.label + (g.sub ? '<br>' + g.sub : '') + '</span></div>';
+        }).join('') + '</div>';
+    var legend = state.members.map(function (m) {
+      return '<div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm inline-block" style="background:' + memberColor(m) + '"></span>' +
+        '<span class="font-label text-label-sm text-light-on-surface-body dark:text-dark-on-surface-body">' + esc(m.name) + ' (' + num(t.mealsBy[m.id]) + ')</span></div>';
+    }).join('');
+    return body + '<div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">' + legend + '</div>';
+  }
+  function donut(t) {
+    var C = 2 * Math.PI * 60, offset = 0, circles;
+    if (!t.totalExp) {
+      circles = '<circle cx="80" cy="80" r="60" fill="none" stroke="currentColor" stroke-opacity=".15" stroke-width="22"></circle>';
+    } else {
+      circles = CATEGORIES.map(function (c) {
+        var len = t.cats[c.key] / t.totalExp * C;
+        var el = '<circle cx="80" cy="80" r="60" fill="none" stroke="' + c.color + '" stroke-width="22" stroke-dasharray="' + len.toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (-offset).toFixed(2) + '"><title>' + esc(c.label) + ': ' + taka(t.cats[c.key]) + '</title></circle>';
+        offset += len; return el;
+      }).join('');
+    }
+    var legend = CATEGORIES.map(function (c) {
+      var v = t.cats[c.key], pct = t.totalExp ? Math.round(v / t.totalExp * 100) : 0;
+      return '<div class="flex items-center justify-between gap-4"><div class="flex items-center gap-2.5"><span class="w-3 h-3 rounded-full shrink-0" style="background:' + c.color + '"></span>' +
+        '<span class="text-body-md text-light-on-surface-body dark:text-dark-on-surface-body">' + esc(c.label) + '</span></div>' +
+        '<div class="flex items-center gap-2 tabular-nums"><span class="text-body-medium">' + pct + '%</span><span class="font-label text-label-sm ' + VAR + '">(' + taka(v) + ')</span></div></div>';
+    }).join('');
+    return '<div class="flex flex-col sm:flex-row items-center justify-center gap-6 my-auto py-2">' +
+      '<div class="relative w-44 h-44 shrink-0 flex items-center justify-center">' +
+        '<svg viewBox="0 0 160 160" class="w-full h-full -rotate-90" role="img" aria-label="Expense distribution donut chart">' + circles + '</svg>' +
+        '<div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none"><span class="font-label text-label-sm ' + VAR + '">Total</span><span class="font-headline text-headline-md tabular-nums">' + taka(t.totalExp) + '</span></div>' +
+      '</div><div class="flex flex-col gap-3.5 w-full sm:flex-1 min-w-0">' + legend + '</div></div>';
+  }
+  function memberBalanceCard(r) {
+    var st = statusFor(r.bal);
+    return '<article class="' + CARD + ' h-full p-5 flex flex-col justify-between gap-4">' +
+      '<header class="flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0">' + avatar(r.m) +
+        '<div class="min-w-0"><h3 class="font-title text-title-sm truncate">' + esc(r.m.name) + '</h3><p class="font-label text-label-sm ' + VAR + ' tabular-nums">' + num(r.meals) + ' meals</p></div>' +
+      '</div><span class="font-label text-label-sm ' + VAR + '">' + esc(r.m.role) + '</span></header>' +
+      '<div class="flex flex-col gap-2.5 border-t border-light-outline dark:border-dark-outline pt-3.5">' +
+        kv('Cost', taka(r.cost)) + kv('Paid', taka(r.paid)) + kv('Balance', signedTaka(r.bal), st.cls) + '</div>' +
+      '<footer class="pt-1"><div role="status" class="w-full text-center py-2 px-3 rounded-full ' + st.badge + '"><span class="font-label text-label-sm tabular-nums">' + st.text + '</span></div></footer></article>';
+  }
+  var TAB_ON = 'px-3 py-1 rounded-sm font-label text-label-sm bg-light-surface-card dark:bg-dark-surface-hover text-light-on-surface dark:text-dark-on-surface shadow-sm transition-colors duration-state-change';
+  var TAB_OFF = 'px-3 py-1 rounded-sm font-label text-label-sm ' + VAR + ' transition-colors duration-state-change';
+
+  function renderDashboard(t) {
+    var avatars = state.members.slice(0, 5).map(function (m) { return '<div class="ring-2 ring-light-surface-card dark:ring-dark-surface-card rounded-full">' + avatar(m, 'w-8 h-8 text-label-sm') + '</div>'; }).join('');
+    var weekly = chartMode === 'weekly';
+    $('view-dashboard').innerHTML =
+      '<section aria-label="Monthly Key Metrics" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-stretch">' +
+        kpiCard('Total Meals', 'restaurant', num(t.totalMeals), '<div class="flex items-center gap-1.5 ' + VAR + '"><span class="material-symbols-outlined text-[16px] text-light-success dark:text-dark-success" aria-hidden="true">trending_up</span><span class="font-label text-label-sm">All members combined</span></div>') +
+        kpiCard('Total Expenses', 'payments', taka(t.totalExp), '<div class="flex flex-wrap items-center gap-1.5 sm:gap-2"><span class="font-label text-label-sm ' + VAR + '">This period</span>' + pill(t.expCount + ' entries', BADGE_OK) + '</div>') +
+        kpiCard('Meal Rate', 'calculate', '৳' + t.rate.toFixed(2), '<div class="flex flex-wrap items-center gap-1.5 sm:gap-2"><span class="font-label text-label-sm ' + VAR + '">Per meal average</span>' + pill(taka(t.totalExp) + '/' + num(t.totalMeals), BADGE_NEUTRAL, true) + '</div>') +
+        '<article class="' + CARD + ' h-full p-3.5 sm:p-5 flex flex-col justify-between gap-3"><header class="flex items-center justify-between gap-2"><h2 class="font-label text-label-caps uppercase ' + VAR + '">Members</h2>' +
+          '<span class="w-9 h-9 rounded-md ' + BADGE_NEUTRAL + ' flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">group</span></span></header>' +
+          '<div class="flex items-end justify-between gap-2"><div class="flex flex-col gap-1"><p class="font-display text-display-kpi tabular-nums">' + state.members.length + '</p><span class="font-label text-label-sm ' + VAR + '">Active mess members</span></div>' +
+          '<div class="flex items-center -space-x-2">' + avatars + '</div></div></article>' +
+      '</section>' +
+      '<section aria-label="Member Balances and Status" class="flex flex-col gap-4">' +
+        '<div class="flex items-center justify-between gap-3"><h2 class="font-headline text-headline-md">Member Balances &amp; Status</h2><span class="font-label text-label-sm ' + VAR + '">' + monthLabel(month) + ' Settlement</span></div>' +
+        (state.members.length
+          ? '<div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">' + t.rows.map(memberBalanceCard).join('') + '</div>'
+          : emptyState('group_add', 'No members yet', 'Add the people in your mess to start tracking meals and balances.', '#members', 'Add members')) +
+      '</section>' +
+      '<section aria-label="Analytics Charts" class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">' +
+        '<article class="' + CARD + ' h-full p-5 flex flex-col justify-between gap-5"><header class="flex flex-wrap items-center justify-between gap-3">' +
+          '<div><h2 class="font-headline text-headline-md">Meal Breakdown</h2><p class="font-label text-label-sm ' + VAR + '">Meals logged per member across the month</p></div>' +
+          '<div class="inline-flex items-center p-1 rounded-md bg-light-surface dark:bg-black border border-light-outline dark:border-dark-outline" role="tablist" aria-label="Chart granularity">' +
+            '<button type="button" role="tab" data-chart="daily" aria-selected="' + !weekly + '" class="' + (weekly ? TAB_OFF : TAB_ON) + '">Daily</button>' +
+            '<button type="button" role="tab" data-chart="weekly" aria-selected="' + weekly + '" class="' + (weekly ? TAB_ON : TAB_OFF) + '">Weekly</button>' +
+          '</div></header><div class="flex flex-col gap-4">' + barChart(weekly ? weeklyGroups() : dailyGroups(), t) + '</div></article>' +
+        '<article class="' + CARD + ' h-full p-5 flex flex-col justify-between gap-5"><header class="flex items-center justify-between gap-3">' +
+          '<div><h2 class="font-headline text-headline-md">Expense Distribution</h2><p class="font-label text-label-sm ' + VAR + '">Category breakdown for ' + monthLabel(month) + '</p></div>' +
+          '<span class="font-label text-label-sm ' + VAR + ' tabular-nums shrink-0">' + CATEGORIES.length + ' categories</span></header>' + donut(t) + '</article>' +
+      '</section>';
+  }
+
+  // ---------- Meals (calendar / week sheet, lunch + dinner + guests) ----------
+  var selectedDate = null, mealView = 'day';
+  var SLOT_NAMES = ['Lunch', 'Dinner'], SLOT_ICONS = ['sunny', 'bedtime'], MAX_GUESTS = 10;
+  function ensureSelected() {
+    if (selectedDate && selectedDate.slice(0, 7) === month) return;
+    var t = todayStr();
+    selectedDate = t.slice(0, 7) === month ? t : month + '-01';
+  }
+  function dayCounts(date) {
+    var day = state.meals[date] || {}, l = 0, d = 0, g = 0;
+    state.members.forEach(function (m) { var v = day[m.id]; if (v) { l += v[0] ? 1 : 0; d += v[1] ? 1 : 0; g += v[2] || 0; } });
+    return { l: l, d: d, g: g, total: l + d + g };
+  }
+  function getMeal(date, id) { var v = (state.meals[date] || {})[id]; return v ? [v[0] ? 1 : 0, v[1] ? 1 : 0, v[2] || 0] : [0, 0, 0]; }
+  function putMeal(date, id, v) {
+    var day = state.meals[date] || {};
+    if (mealsOf(v)) day[id] = v; else delete day[id];
+    if (Object.keys(day).length) state.meals[date] = day; else delete state.meals[date];
+  }
+  function setMeal(date, id, slot, on) { var v = getMeal(date, id); v[slot] = on ? 1 : 0; putMeal(date, id, v); }
+  function setGuests(date, id, g) { var v = getMeal(date, id); v[2] = Math.max(0, Math.min(MAX_GUESTS, g)); putMeal(date, id, v); }
+  function weekStart(date) { var d = parseDate(date); d.setDate(d.getDate() - d.getDay()); return isoOf(d); }
+  function weekDays(date) { var s = weekStart(date); return [0, 1, 2, 3, 4, 5, 6].map(function (i) { return shiftDate(s, i); }); }
+  function weekLabel(days) {
+    var a = parseDate(days[0]), b = parseDate(days[6]);
+    return a.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' – ' + b.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  function bulkDay(action) {
+    var date = selectedDate, day = state.meals[date] || {};
+    if (action === 'lunch' || action === 'dinner') {
+      var slot = action === 'lunch' ? 0 : 1;
+      var allOn = state.members.every(function (m) { return day[m.id] && day[m.id][slot]; });
+      state.members.forEach(function (m) { setMeal(date, m.id, slot, !allOn); });
+      logAct((allOn ? 'cleared ' : 'marked everyone for ') + SLOT_NAMES[slot].toLowerCase() + ' on ' + fmtDate(date));
+    } else if (action === 'both') {
+      state.members.forEach(function (m) { setMeal(date, m.id, 0, true); setMeal(date, m.id, 1, true); });
+      logAct('marked everyone for lunch and dinner on ' + fmtDate(date));
+    } else if (action === 'clear') {
+      if (!confirm('Clear all meals and guests on ' + dayLabel(date) + '?')) return false;
+      delete state.meals[date];
+      logAct('cleared all meals on ' + fmtDate(date));
+    } else if (action === 'copy') {
+      var prev = shiftDate(date, -1);
+      state.members.forEach(function (m) { putMeal(date, m.id, getMeal(prev, m.id)); });
+      logAct('copied meals from ' + fmtDate(prev) + ' to ' + fmtDate(date));
+    }
+    return true;
+  }
+  function bulkWeek(action) {
+    var days = weekDays(selectedDate), label = weekLabel(days);
+    if (action === 'copy') {
+      days.forEach(function (d) { state.members.forEach(function (m) { putMeal(d, m.id, getMeal(shiftDate(d, -7), m.id)); }); });
+      logAct('copied last week\'s meals into ' + label);
+    } else if (action === 'all') {
+      days.forEach(function (d) { state.members.forEach(function (m) { setMeal(d, m.id, 0, true); setMeal(d, m.id, 1, true); }); });
+      logAct('marked everyone for all meals in ' + label);
+    } else if (action === 'clear') {
+      if (!confirm('Clear every meal and guest in ' + label + '?')) return false;
+      days.forEach(function (d) { delete state.meals[d]; });
+      logAct('cleared all meals in ' + label);
+    }
+    return true;
+  }
+  function toggleMeal(date, id, slot) {
+    var m = memberById(id); if (!m) return;
+    var on = !getMeal(date, id)[slot];
+    setMeal(date, id, slot, on);
+    logAct((on ? 'added ' : 'removed ') + SLOT_NAMES[slot].toLowerCase() + ' for ' + m.name + ' on ' + fmtDate(date));
+  }
+  function changeGuests(date, id, delta) {
+    var m = memberById(id); if (!m) return;
+    var g = getMeal(date, id)[2], n = Math.max(0, Math.min(MAX_GUESTS, g + delta));
+    if (n === g) return;
+    setGuests(date, id, n);
+    logAct((delta > 0 ? 'added a guest meal for ' : 'removed a guest meal for ') + m.name + ' on ' + fmtDate(date) + ' (' + n + ' total)');
+  }
+  function selectDate(date) {
+    selectedDate = date;
+    if (date.slice(0, 7) !== month) setMonth(date.slice(0, 7));
+  }
+
+  var FOCUS_RING = ' focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary';
+  function calendarHTML() {
+    var dim = daysInMonth(month), first = parseDate(month + '-01').getDay(), today = todayStr(), max = Math.max(1, state.members.length * 2);
+    var head = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(function (d) {
+      return '<div class="pb-2 text-center font-label text-label-caps uppercase ' + VAR + '">' + d + '</div>';
+    }).join('');
+    var cells = '';
+    for (var i = 0; i < first; i++) cells += '<div aria-hidden="true"></div>';
+    for (var d = 1; d <= dim; d++) {
+      var date = month + '-' + pad(d), c = dayCounts(date), sel = date === selectedDate, isToday = date === today;
+      cells += '<button type="button" data-day="' + date + '" aria-pressed="' + sel + '" aria-label="' + dayLabel(date) + ': ' + c.l + ' lunch, ' + c.d + ' dinner, ' + c.g + ' guests"' +
+        ' class="relative min-h-[60px] sm:min-h-[84px] p-1.5 sm:p-2 rounded-md border text-left flex flex-col justify-between gap-1 overflow-hidden transition-colors duration-state-change' + FOCUS_RING + ' ' +
+        (sel ? 'border-light-primary dark:border-dark-primary bg-light-primary-container dark:bg-dark-primary-container' : 'border-light-outline dark:border-dark-outline hover:bg-light-surface dark:hover:bg-dark-surface-hover') + '">' +
+        '<span class="flex items-start justify-between gap-1">' +
+          '<span class="text-label-sm font-semibold tabular-nums ' + (isToday ? 'w-6 h-6 -m-0.5 rounded-full bg-light-primary dark:bg-dark-primary text-white dark:text-black flex items-center justify-center' : '') + '">' + d + '</span>' +
+          (c.total ? '<span class="font-title text-title-sm tabular-nums">' + c.total + '</span>' : '') +
+        '</span>' +
+        (c.total
+          ? '<span class="hidden sm:flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] leading-none ' + VAR + ' tabular-nums"><span title="Lunch">L ' + c.l + '</span><span title="Dinner">D ' + c.d + '</span>' + (c.g ? '<span title="Guest meals" class="text-light-primary dark:text-dark-primary">G ' + c.g + '</span>' : '') + '</span>'
+          : '<span class="hidden sm:block text-[11px] leading-none ' + VAR + '">—</span>') +
+        '<span class="absolute left-0 bottom-0 h-1 bg-light-primary dark:bg-dark-primary opacity-60" style="width:' + Math.min(100, Math.round((c.l + c.d) / max * 100)) + '%"></span>' +
+      '</button>';
+    }
+    return '<div class="grid grid-cols-7 gap-1 sm:gap-1.5">' + head + cells + '</div>';
+  }
+
+  function mealToggle(id, slot, on) {
+    return '<button type="button" data-toggle="' + id + '" data-slot="' + slot + '" aria-pressed="' + !!on + '" ' +
+      'class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-label-sm transition-colors duration-state-change' + FOCUS_RING + ' ' +
+      (on ? 'bg-light-primary dark:bg-dark-primary border-transparent text-white dark:text-black'
+          : 'border-light-outline dark:border-dark-outline ' + VAR + ' hover:border-light-primary dark:hover:border-dark-primary') + '">' +
+      '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">' + (on ? 'check_circle' : SLOT_ICONS[slot]) + '</span>' + SLOT_NAMES[slot] + '</button>';
+  }
+  function guestStepper(id, g, name) {
+    var b = 'w-7 h-7 inline-flex items-center justify-center rounded-full border border-light-outline dark:border-dark-outline hover:border-light-primary dark:hover:border-dark-primary disabled:opacity-40 disabled:pointer-events-none' + FOCUS_RING;
+    return '<span class="inline-flex items-center gap-1" role="group" aria-label="Guest meals for ' + esc(name) + '">' +
+      '<button type="button" data-guest="' + id + '" data-delta="-1" class="' + b + '" aria-label="Remove a guest meal"' + (g ? '' : ' disabled') + '><span class="material-symbols-outlined text-[16px]" aria-hidden="true">remove</span></button>' +
+      '<span class="min-w-[58px] text-center text-label-sm tabular-nums ' + (g ? 'text-light-primary dark:text-dark-primary font-semibold' : VAR) + '">' + g + ' guest' + (g === 1 ? '' : 's') + '</span>' +
+      '<button type="button" data-guest="' + id + '" data-delta="1" class="' + b + '" aria-label="Add a guest meal"' + (g >= MAX_GUESTS ? ' disabled' : '') + '><span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span></button></span>';
+  }
+  function quickButtons(list, attr) {
+    return '<div class="flex flex-wrap gap-1.5">' + list.map(function (q) {
+      return '<button type="button" ' + attr + '="' + q[0] + '" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-light-outline dark:border-dark-outline text-label-sm hover:bg-light-surface dark:hover:bg-dark-surface-hover' + FOCUS_RING + ' ' + (q[0] === 'clear' ? 'text-light-danger dark:text-dark-danger' : '') + '">' +
+        '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">' + q[1] + '</span>' + q[2] + '</button>';
+    }).join('') + '</div>';
+  }
+  function dayEditorHTML() {
+    var date = selectedDate, c = dayCounts(date);
+    return '<div class="flex items-center justify-between gap-2">' +
+        '<button type="button" data-shift="-1" class="' + ICON_BTN + '" aria-label="Previous day"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_left</span></button>' +
+        '<div class="text-center"><h2 class="font-headline text-headline-md">' + parseDate(date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + '</h2>' +
+        '<p class="font-label text-label-sm ' + VAR + ' tabular-nums">Lunch ' + c.l + ' · Dinner ' + c.d + (c.g ? ' · Guests ' + c.g : '') + ' · <b class="font-semibold text-light-on-surface dark:text-dark-on-surface">' + c.total + ' meals</b></p></div>' +
+        '<button type="button" data-shift="1" class="' + ICON_BTN + '" aria-label="Next day"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_right</span></button>' +
+      '</div>' +
+      quickButtons([['lunch', 'sunny', 'All lunch'], ['dinner', 'bedtime', 'All dinner'], ['both', 'done_all', 'Everyone both'], ['copy', 'content_copy', 'Copy previous day'], ['clear', 'backspace', 'Clear day']], 'data-bulk') +
+      '<div class="flex flex-col">' + state.members.map(function (m) {
+        var v = getMeal(date, m.id);
+        return '<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5 border-t border-light-outline dark:border-dark-outline">' +
+          '<div class="flex items-center gap-2.5 min-w-0">' + avatar(m, 'w-8 h-8 text-label-sm') + '<span class="text-body-medium truncate">' + esc(m.name) + (m.id === currentUserId ? ' <span class="font-label text-label-sm ' + VAR + '">(you)</span>' : '') + '</span></div>' +
+          '<div class="flex flex-wrap items-center gap-1.5">' + mealToggle(m.id, 0, v[0]) + mealToggle(m.id, 1, v[1]) + guestStepper(m.id, v[2], m.name) + '</div></div>';
+      }).join('') + '</div>' +
+      '<p class="text-label-sm ' + VAR + ' flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>Saved automatically · guest meals are charged to the member who brought them.</p>';
+  }
+
+  function weekSheetHTML() {
+    var days = weekDays(selectedDate), today = todayStr();
+    var cellBtn = function (id, date, slot, on) {
+      return '<button type="button" data-wtoggle="' + id + '" data-date="' + date + '" data-slot="' + slot + '" aria-pressed="' + !!on + '" title="' + SLOT_NAMES[slot] + '" aria-label="' + SLOT_NAMES[slot] + ' on ' + dayLabel(date) + '"' +
+        ' class="w-8 h-8 rounded-md text-label-sm font-semibold transition-colors duration-state-change' + FOCUS_RING + ' ' +
+        (on ? 'bg-light-primary dark:bg-dark-primary text-white dark:text-black' : 'border border-dashed border-light-outline dark:border-dark-outline ' + VAR + ' hover:border-light-primary dark:hover:border-dark-primary') + '">' + (slot ? 'D' : 'L') + '</button>';
+    };
+    var head = days.map(function (d) {
+      var isT = d === today, out = d.slice(0, 7) !== month;
+      return '<th scope="col" class="px-1.5 py-2.5 text-center ' + (isT ? 'bg-light-primary-container dark:bg-dark-primary-container' : '') + '">' +
+        '<button type="button" data-day="' + d + '" class="flex flex-col items-center w-full rounded-md py-0.5 hover:bg-light-surface dark:hover:bg-dark-surface-hover' + FOCUS_RING + '" title="Open this day">' +
+        '<span class="font-label text-label-caps uppercase ' + VAR + '">' + parseDate(d).toLocaleDateString('en-US', { weekday: 'short' }) + '</span>' +
+        '<span class="font-title text-title-sm tabular-nums ' + (out ? VAR : '') + '">' + parseDate(d).getDate() + '</span></button></th>';
+    }).join('');
+    var rows = state.members.map(function (m) {
+      var wk = 0;
+      var cells = days.map(function (d) {
+        var v = getMeal(d, m.id); wk += mealsOf(v);
+        return '<td class="px-1.5 py-2 text-center ' + (d === today ? 'bg-light-primary-container/60 dark:bg-dark-primary-container/60' : '') + '"><div class="inline-flex items-center gap-1">' + cellBtn(m.id, d, 0, v[0]) + cellBtn(m.id, d, 1, v[1]) + '</div>' +
+          (v[2] ? '<div class="font-label text-[11px] text-light-primary dark:text-dark-primary tabular-nums mt-0.5">+' + v[2] + ' guest' + (v[2] === 1 ? '' : 's') + '</div>' : '') + '</td>';
+      }).join('');
+      return '<tr class="border-t border-light-outline dark:border-dark-outline"><th scope="row" class="px-3 py-2 text-left font-normal"><span class="inline-flex items-center gap-2.5">' + avatar(m, 'w-7 h-7 text-[11px]') + '<span class="text-body-medium whitespace-nowrap">' + esc(m.name) + '</span></span></th>' +
+        cells + '<td class="px-3 py-2 text-right font-title text-title-sm tabular-nums">' + wk + '</td></tr>';
+    }).join('');
+    var weekTotal = 0;
+    var foot = days.map(function (d) { var c = dayCounts(d); weekTotal += c.total; return '<td class="px-1.5 py-2.5 text-center text-label-sm tabular-nums ' + VAR + '">' + c.l + ' · ' + c.d + (c.g ? ' · +' + c.g : '') + '</td>'; }).join('');
+    return '<div class="flex flex-wrap items-center justify-between gap-3">' +
+        '<div class="flex items-center gap-1">' +
+          '<button type="button" data-week-shift="-1" class="' + ICON_BTN + '" aria-label="Previous week"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_left</span></button>' +
+          '<h2 class="font-headline text-headline-md px-1">' + weekLabel(days) + '</h2>' +
+          '<button type="button" data-week-shift="1" class="' + ICON_BTN + '" aria-label="Next week"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_right</span></button>' +
+        '</div>' +
+        quickButtons([['copy', 'content_copy', 'Copy last week'], ['all', 'done_all', 'Everyone, all meals'], ['clear', 'backspace', 'Clear week']], 'data-wbulk') +
+      '</div>' +
+      '<div class="overflow-x-auto -mx-4 sm:-mx-5"><table class="w-full min-w-[760px] border-collapse">' +
+        '<thead><tr><th scope="col" class="' + TH + ' text-left">Member</th>' + head + '<th scope="col" class="' + TH + ' text-right">Week</th></tr></thead>' +
+        '<tbody>' + rows + '</tbody>' +
+        '<tfoot><tr class="border-t-2 border-light-outline dark:border-dark-outline bg-light-surface dark:bg-black"><th scope="row" class="px-3 py-2.5 text-left font-label text-label-caps uppercase ' + VAR + '">Lunch · Dinner</th>' + foot +
+        '<td class="px-3 py-2.5 text-right font-title text-title-sm tabular-nums">' + weekTotal + '</td></tr></tfoot></table></div>' +
+      '<p class="text-label-sm ' + VAR + '">L = lunch, D = dinner. Click a date to add guests or see the day in detail.</p>';
+  }
+
+  function statTile(label, value, icon) {
+    return '<div class="' + CARD + ' p-4 flex items-center gap-3"><span class="w-10 h-10 rounded-md ' + BADGE_NEUTRAL + ' flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">' + icon + '</span></span>' +
+      '<div class="min-w-0"><p class="font-label text-label-caps uppercase ' + VAR + '">' + label + '</p><p class="font-display text-headline-lg tabular-nums leading-tight">' + value + '</p></div></div>';
+  }
+  function renderMeals(t) {
+    var el = $('view-meals');
+    if (!state.members.length) { el.innerHTML = emptyState('group_add', 'No members yet', 'Add members before logging meals.', isAdmin() ? '#members' : '', 'Add members'); return; }
+    ensureSelected();
+    var tc = dayCounts(todayStr());
+    var summary = t.rows.map(function (r) {
+      return '<tr class="border-t border-light-outline dark:border-dark-outline">' +
+        '<td class="px-3 py-2.5"><span class="inline-flex items-center gap-2.5">' + avatar(r.m, 'w-7 h-7 text-[11px]') + '<span class="text-body-medium">' + esc(r.m.name) + '</span></span></td>' +
+        '<td class="px-3 py-2.5 text-right tabular-nums">' + r.lunch + '</td><td class="px-3 py-2.5 text-right tabular-nums">' + r.dinner + '</td><td class="px-3 py-2.5 text-right tabular-nums">' + r.guests + '</td>' +
+        '<td class="px-3 py-2.5 text-right tabular-nums text-body-medium">' + num(r.meals) + '</td><td class="px-3 py-2.5 text-right tabular-nums ' + VAR + '">' + taka(r.cost) + '</td></tr>';
+    }).join('');
+    var tot = function (k) { return sum(t.rows.map(function (r) { return r[k]; })); };
+    var day = mealView === 'day';
+    el.innerHTML =
+      '<section class="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Today\'s meal count">' +
+        statTile('Lunch today', tc.l, 'sunny') + statTile('Dinner today', tc.d, 'bedtime') + statTile('Guests today', tc.g, 'person_add') +
+        statTile(monthLabel(month).split(' ')[0] + ' meals', num(t.totalMeals), 'restaurant') +
+      '</section>' +
+      '<div class="flex flex-wrap items-center justify-between gap-3">' +
+        '<div class="inline-flex items-center p-1 rounded-md bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline" role="tablist" aria-label="Meal view">' +
+          '<button type="button" role="tab" data-mview="day" aria-selected="' + day + '" class="' + (day ? TAB_ON : TAB_OFF) + ' inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">calendar_month</span>Calendar</button>' +
+          '<button type="button" role="tab" data-mview="week" aria-selected="' + !day + '" class="' + (day ? TAB_OFF : TAB_ON) + ' inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">table_view</span>Week sheet</button>' +
+        '</div>' +
+        '<span class="font-label text-label-sm ' + VAR + ' tabular-nums">Meal rate ৳' + t.rate.toFixed(2) + ' · any member can update meals</span>' +
+      '</div>' +
+      (day
+        ? '<div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_420px] gap-4 items-start">' +
+            '<section class="' + CARD + ' p-4 sm:p-5 flex flex-col gap-4" aria-label="Meal calendar">' +
+              '<div class="flex flex-wrap items-center justify-between gap-3">' +
+                '<div class="flex items-center gap-1">' +
+                  '<button type="button" data-month-shift="-1" class="' + ICON_BTN + '" aria-label="Previous month"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_left</span></button>' +
+                  '<h2 class="font-headline text-headline-md px-1">' + monthLabel(month) + '</h2>' +
+                  '<button type="button" data-month-shift="1" class="' + ICON_BTN + '" aria-label="Next month"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_right</span></button>' +
+                '</div>' +
+                '<button type="button" data-today class="' + BTN_S + ' !px-3 !py-1.5 text-label-sm">Today</button>' +
+              '</div>' +
+              calendarHTML() +
+              '<p class="text-label-sm ' + VAR + '">Click a day to update everyone\'s meals. L = lunch, D = dinner, G = guest meals. Arrow keys move between days.</p>' +
+            '</section>' +
+            '<section id="day-editor" class="' + CARD + ' p-4 sm:p-5 flex flex-col gap-4 xl:sticky xl:top-6" aria-label="Meals for selected day">' + dayEditorHTML() + '</section>' +
+          '</div>'
+        : '<section class="' + CARD + ' p-4 sm:p-5 flex flex-col gap-4" aria-label="Week sheet">' + weekSheetHTML() + '</section>') +
+      '<div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_420px] gap-4 items-start">' +
+        '<section class="' + CARD + ' overflow-hidden"><div class="p-5 pb-3"><h2 class="font-headline text-headline-md">Monthly totals</h2><p class="font-label text-label-sm ' + VAR + '">Lunch, dinner and each guest meal count as 1 meal.</p></div>' +
+          '<div class="overflow-x-auto"><table class="w-full min-w-[560px] border-collapse"><thead><tr><th scope="col" class="' + TH + ' text-left">Member</th><th scope="col" class="' + TH + ' text-right">Lunch</th><th scope="col" class="' + TH + ' text-right">Dinner</th><th scope="col" class="' + TH + ' text-right">Guests</th><th scope="col" class="' + TH + ' text-right">Meals</th><th scope="col" class="' + TH + ' text-right">Cost</th></tr></thead>' +
+          '<tbody>' + summary + '</tbody><tfoot><tr class="border-t-2 border-light-outline dark:border-dark-outline bg-light-surface dark:bg-black font-title text-title-sm"><td class="px-3 py-3">Total</td><td class="px-3 py-3 text-right tabular-nums">' + tot('lunch') + '</td><td class="px-3 py-3 text-right tabular-nums">' + tot('dinner') + '</td><td class="px-3 py-3 text-right tabular-nums">' + tot('guests') + '</td><td class="px-3 py-3 text-right tabular-nums">' + num(t.totalMeals) + '</td><td class="px-3 py-3 text-right tabular-nums">' + taka(t.totalExp) + '</td></tr></tfoot></table></div>' +
+        '</section>' +
+        '<section class="' + CARD + ' p-5 flex flex-col gap-3" aria-label="Recent activity"><div><h2 class="font-headline text-headline-md">Recent activity</h2><p class="font-label text-label-sm ' + VAR + '">Who changed what</p></div>' + activityHTML(10) + '</section>' +
+      '</div>';
+  }
+  // Re-render, then put keyboard focus back on the same control
+  function rerenderMeals(selector) {
+    render();
+    var el = selector && document.querySelector(selector);
+    if (el) el.focus();
+  }
+
+  // ---------- Expenses ----------
+  var expFilter = { cat: 'all', member: 'all', q: '' };
+  function filteredExpenses() {
+    var q = expFilter.q.trim().toLowerCase();
+    return monthExpenses().filter(function (e) {
+      if (expFilter.cat !== 'all' && e.category !== expFilter.cat) return false;
+      if (expFilter.member !== 'all' && e.memberId !== expFilter.member) return false;
+      if (q) {
+        var m = memberById(e.memberId), hay = [e.note, CAT[e.category] ? CAT[e.category].label : '', m ? m.name : ''].join(' ').toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+  }
+  function byLine(e) {
+    var a = memberById(e.by), b = e.editedBy && memberById(e.editedBy), parts = [];
+    if (a) parts.push('Added by ' + esc(a.name));
+    if (b) parts.push('edited by ' + esc(b.name));
+    return parts.length ? '<span class="block font-label text-label-sm font-normal ' + VAR + '">' + parts.join(' · ') + '</span>' : '';
+  }
+  function renderExpenseTable() {
+    var list = filteredExpenses(), wrap = $('exp-table');
+    if (!wrap) return;
+    $('exp-count').textContent = list.length + (list.length === 1 ? ' expense' : ' expenses') + ' · ' + taka(sum(list.map(function (e) { return e.amount; })));
+    if (!list.length) {
+      wrap.innerHTML = '<div class="p-10 text-center text-body-md ' + VAR + '">' + (monthExpenses().length ? 'No expenses match these filters.' : 'No expenses for ' + monthLabel(month) + ' yet.') + '</div>';
+      return;
+    }
+    wrap.innerHTML = '<table class="w-full min-w-[640px] border-collapse"><thead><tr>' +
+      '<th scope="col" class="' + TH + ' text-left">Date</th><th scope="col" class="' + TH + ' text-left">Description</th><th scope="col" class="' + TH + ' text-left">Category</th>' +
+      '<th scope="col" class="' + TH + ' text-left">Paid by</th><th scope="col" class="' + TH + ' text-right">Amount</th><th scope="col" class="' + TH + ' text-right"><span class="sr-only">Actions</span></th></tr></thead><tbody>' +
+      list.map(function (e) {
+        var m = memberById(e.memberId), c = CAT[e.category] || { label: e.category, color: '#94A3B8' };
+        return '<tr class="border-t border-light-outline dark:border-dark-outline hover:bg-light-surface dark:hover:bg-dark-surface-hover/50">' +
+          '<td class="px-3 py-3 whitespace-nowrap text-body-md ' + VAR + '">' + fmtDate(e.date) + '</td>' +
+          '<td class="px-3 py-3 text-body-medium">' + (e.note ? esc(e.note) : '<span class="' + VAR + '">—</span>') + byLine(e) + '</td>' +
+          '<td class="px-3 py-3"><span class="inline-flex items-center gap-2 text-body-md whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-full" style="background:' + c.color + '"></span>' + esc(c.label) + '</span></td>' +
+          '<td class="px-3 py-3"><span class="inline-flex items-center gap-2 text-body-md">' + (m ? avatar(m, 'w-6 h-6 text-[11px]') + esc(m.name) : '<span class="' + VAR + '">Removed member</span>') + '</span></td>' +
+          '<td class="px-3 py-3 text-right text-body-medium tabular-nums whitespace-nowrap">' + taka(e.amount) + '</td>' +
+          '<td class="px-3 py-3 text-right whitespace-nowrap"><button type="button" data-edit-exp="' + e.id + '" class="' + ICON_BTN + '" aria-label="Edit expense" title="Edit"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span></button>' +
+          '<button type="button" data-del-exp="' + e.id + '" class="' + ICON_BTN + ' hover:!text-light-danger dark:hover:!text-dark-danger" aria-label="Delete expense" title="Delete"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span></button></td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+  function renderExpenses(t) {
+    if (expFilter.member !== 'all' && !memberById(expFilter.member)) expFilter.member = 'all';
+    var cards = CATEGORIES.map(function (c) {
+      var v = t.cats[c.key], pct = t.totalExp ? Math.round(v / t.totalExp * 100) : 0;
+      return '<article class="' + CARD + ' p-4 sm:p-5 flex flex-col gap-3"><div class="flex items-center justify-between gap-2"><span class="inline-flex items-center gap-2 font-label text-label-caps uppercase ' + VAR + '"><span class="w-2.5 h-2.5 rounded-full" style="background:' + c.color + '"></span>' + esc(c.label) + '</span><span class="font-label text-label-sm ' + VAR + ' tabular-nums">' + pct + '%</span></div>' +
+        '<p class="font-display text-headline-lg tabular-nums">' + taka(v) + '</p>' +
+        '<div class="h-1.5 rounded-full bg-light-surface dark:bg-dark-surface-hover overflow-hidden"><div class="h-full rounded-full" style="width:' + pct + '%;background:' + c.color + '"></div></div></article>';
+    }).join('');
+    $('view-expenses').innerHTML =
+      '<section class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">' + cards + '</section>' +
+      '<section class="' + CARD + ' overflow-hidden">' +
+        '<div class="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-light-outline dark:border-dark-outline">' +
+          '<div><h2 class="font-headline text-headline-md">All expenses</h2><p id="exp-count" class="font-label text-label-sm ' + VAR + ' tabular-nums"></p></div>' +
+          '<div class="flex flex-wrap items-center gap-2">' +
+            '<label class="relative"><span class="sr-only">Search expenses</span><span class="material-symbols-outlined text-[18px] absolute left-2.5 top-1/2 -translate-y-1/2 ' + VAR + '" aria-hidden="true">search</span>' +
+              '<input id="exp-q" type="search" placeholder="Search" value="' + esc(expFilter.q) + '" class="' + INPUT + ' pl-9 py-2 w-40"></label>' +
+            '<label><span class="sr-only">Filter by category</span><select id="exp-cat" class="' + INPUT + ' py-2"><option value="all">All categories</option>' +
+              CATEGORIES.map(function (c) { return '<option value="' + c.key + '"' + (expFilter.cat === c.key ? ' selected' : '') + '>' + esc(c.label) + '</option>'; }).join('') + '</select></label>' +
+            '<label><span class="sr-only">Filter by member</span><select id="exp-member" class="' + INPUT + ' py-2"><option value="all">All members</option>' +
+              state.members.map(function (m) { return '<option value="' + m.id + '"' + (expFilter.member === m.id ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('') + '</select></label>' +
+            '<button type="button" data-open="expense" class="' + BTN_P + ' py-2"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>Add expense</button>' +
+          '</div></div>' +
+        '<div id="exp-table" class="overflow-x-auto"></div>' +
+      '</section>';
+    renderExpenseTable();
+  }
+
+  // ---------- Members ----------
+  function renderMembers(t) {
+    var admin = isAdmin(), admins = state.members.filter(function (m) { return m.role === 'Admin'; }), online = !!cloud;
+    var smallBtn = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-label-sm transition-colors duration-state-change' + FOCUS_RING;
+    var outline = smallBtn + ' border border-light-outline dark:border-dark-outline hover:bg-light-surface dark:hover:bg-dark-surface-hover';
+    var cards = t.rows.map(function (r) {
+      var st = statusFor(r.bal), m = r.m, isMe = m.id === currentUserId;
+      var account = '';
+      if (online) {
+        account = m.uid ? pill('<span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">verified</span>Signed in</span>', BADGE_OK)
+          : m.email ? pill('<span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">schedule</span>Invite pending</span>', 'bg-avatar-amber-bg text-avatar-amber-text')
+          : pill('No account', 'bg-light-surface dark:bg-dark-surface-hover ' + VAR);
+      }
+      var actions = admin ? '<div class="flex flex-wrap gap-1.5 border-t border-light-outline dark:border-dark-outline pt-3 empty:hidden">' +
+          (isMe ? '' : '<button type="button" data-role-toggle="' + m.id + '" class="' + outline + '"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">' + (m.role === 'Admin' ? 'person' : 'shield_person') + '</span>' + (m.role === 'Admin' ? 'Make member' : 'Make admin') + '</button>') +
+          (online && !m.uid ? '<button type="button" data-set-email="' + m.id + '" class="' + outline + '"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">alternate_email</span>' + (m.email ? 'Change email' : 'Invite by email') + '</button>' : '') +
+          (online && m.email && !m.uid ? '<button type="button" data-copy-invite="' + m.id + '" class="' + outline + '"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span>Copy invite</button>' : '') +
+          (!online && m.role === 'Admin' && m.pin ? '<button type="button" data-reset-pin="' + m.id + '" class="' + outline + '"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">lock_reset</span>Reset PIN</button>' : '') +
+          (isMe ? '' : '<button type="button" data-del-member="' + m.id + '" class="' + smallBtn + ' ml-auto text-light-danger dark:text-dark-danger hover:bg-light-danger-container dark:hover:bg-dark-danger-container" aria-label="Remove ' + esc(m.name) + '"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">person_remove</span>Remove</button>') +
+        '</div>' : '';
+      return '<article class="' + CARD + ' p-5 flex flex-col gap-4">' +
+        '<header class="flex items-center gap-3 min-w-0">' + avatar(m, 'w-12 h-12 text-headline-md') +
+          '<div class="min-w-0 flex flex-col gap-1"><h3 class="font-title text-title-sm truncate">' + esc(m.name) + (isMe ? ' <span class="font-label text-label-sm ' + VAR + '">(you)</span>' : '') + '</h3>' +
+          '<span class="flex flex-wrap items-center gap-1.5">' + pill(esc(m.role), m.role === 'Admin' ? BADGE_NEUTRAL : 'bg-light-surface dark:bg-dark-surface-hover ' + VAR) + account +
+          (!online && m.role === 'Admin' ? '<span class="material-symbols-outlined text-[16px] ' + VAR + '" title="' + (m.pin ? 'PIN set' : 'PIN not set yet') + '" aria-label="' + (m.pin ? 'PIN set' : 'PIN not set yet') + '">' + (m.pin ? 'lock' : 'lock_open') + '</span>' : '') + '</span>' +
+          (online && m.email && admin ? '<span class="font-label text-label-sm ' + VAR + ' truncate">' + esc(m.email) + '</span>' : '') + '</div>' +
+        '</header>' +
+        '<div class="grid grid-cols-3 gap-2 border-t border-light-outline dark:border-dark-outline pt-4 text-center">' +
+          '<div><p class="font-label text-label-caps uppercase ' + VAR + '">Meals</p><p class="text-title-sm font-title tabular-nums mt-1">' + num(r.meals) + '</p></div>' +
+          '<div><p class="font-label text-label-caps uppercase ' + VAR + '">Paid</p><p class="text-title-sm font-title tabular-nums mt-1">' + taka(r.paid) + '</p></div>' +
+          '<div><p class="font-label text-label-caps uppercase ' + VAR + '">Balance</p><p class="text-title-sm font-title tabular-nums mt-1 ' + st.cls + '">' + signedTaka(r.bal) + '</p></div>' +
+        '</div>' + actions + '</article>';
+    }).join('');
+    var help = online
+      ? 'Add their Google account email to invite them. They open MessMate, sign in with that account and join automatically.'
+      : (admins.length ? 'New members start with no meals or payments. New admins create their PIN the first time they sign in.' : 'Start by adding yourself as an Admin.');
+    var addForm = admin
+      ? '<section class="' + CARD + ' p-5 flex flex-col gap-4">' +
+          '<div><h2 class="font-headline text-headline-md">Add a member</h2><p class="font-label text-label-sm ' + VAR + '">' + help + '</p></div>' +
+          '<form id="member-form" class="flex flex-col lg:flex-row lg:items-end gap-3" novalidate>' +
+            '<label class="flex flex-col gap-1.5 flex-1"><span class="font-label text-label-sm ' + VAR + '">Name</span><input id="member-name" name="memberName" type="text" maxlength="30" autocomplete="off" placeholder="e.g. Sakib" class="' + INPUT + '"></label>' +
+            (online ? '<label class="flex flex-col gap-1.5 flex-1"><span class="font-label text-label-sm ' + VAR + '">Google email <span class="opacity-75">(optional)</span></span><input name="memberEmail" type="email" autocomplete="off" placeholder="name@gmail.com" class="' + INPUT + '"></label>' : '') +
+            '<label class="flex flex-col gap-1.5 lg:w-36"><span class="font-label text-label-sm ' + VAR + '">Role</span><select name="memberRole" class="' + INPUT + '"><option' + (admins.length ? ' selected' : '') + '>Member</option><option' + (admins.length ? '' : ' selected') + '>Admin</option></select></label>' +
+            '<button type="submit" class="' + BTN_P + '"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>Add member</button>' +
+          '</form><p id="member-error" class="text-label-sm text-light-danger dark:text-dark-danger -mt-1" hidden></p>' +
+        '</section>'
+      : '<section class="' + CARD + ' p-4 flex items-center gap-3"><span class="material-symbols-outlined text-[20px] ' + VAR + '" aria-hidden="true">lock</span>' +
+          '<p class="text-body-md ' + VAR + '">Only admins can add, remove or change members' + (admins.length ? ' — ask ' + esc(admins.map(function (a) { return a.name; }).join(' or ')) : '') + '. Everyone can update meals and expenses.</p></section>';
+    $('view-members').innerHTML = addForm +
+      '<section class="flex flex-col gap-4"><div class="flex items-center justify-between gap-3"><h2 class="font-headline text-headline-md">Members <span class="' + VAR + ' font-body text-body-md">(' + state.members.length + ')</span></h2>' +
+        '<span class="font-label text-label-sm ' + VAR + '">Figures for ' + monthLabel(month) + '</span></div>' +
+        (state.members.length ? '<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">' + cards + '</div>'
+          : emptyState('group_add', 'No members yet', 'Use the form above to add the first person in your mess.')) +
+      '</section>';
+  }
+  function requireAdmin() { if (isAdmin()) return true; toast('Only an admin can do that'); return false; }
+  function addMember(form) {
+    if (!requireAdmin()) return;
+    var name = form.memberName.value.trim().replace(/\s+/g, ' '), role = form.memberRole.value === 'Admin' ? 'Admin' : 'Member';
+    var email = form.memberEmail ? form.memberEmail.value.trim().toLowerCase() : '';
+    var err = $('member-error');
+    var problem = !name ? 'Enter a name.'
+      : state.members.some(function (m) { return m.name.toLowerCase() === name.toLowerCase(); }) ? 'A member named "' + name + '" already exists.'
+      : email && !emailOk(email) ? 'That email doesn\'t look right.'
+      : email && state.members.some(function (m) { return m.email === email; }) ? 'Another member already uses that email.' : '';
+    if (problem) { err.textContent = problem; err.hidden = false; form.memberName.focus(); return; }
+    var used = state.members.map(function (m) { return m.color % PALETTE.length; });
+    var color = 0; while (used.indexOf(color) !== -1 && color < PALETTE.length) color++;
+    if (color >= PALETTE.length) color = state.members.length % PALETTE.length;
+    var nm = { id: uid('m'), name: name, role: role, color: color, order: Date.now() };
+    if (cloud) { nm.email = email || null; nm.uid = null; }
+    state.members.push(nm);
+    logAct('added ' + name + ' as ' + (role === 'Admin' ? 'an admin' : 'a member') + (email ? ' and invited ' + email : ''));
+    save(); render();
+    if (cloud && email) { sendInvite(nm); toast(name + ' added — use "Copy invite" to send them the link'); }
+    else toast(name + ' added');
+    if (!me()) { openUserDialog(); return; }
+    var input = $('member-name'); if (input) input.focus();
+  }
+  function removeMember(id) {
+    if (!requireAdmin()) return;
+    var m = memberById(id); if (!m) return;
+    if (id === currentUserId) { toast('You can\'t remove yourself'); return; }
+    if (m.role === 'Admin' && state.members.filter(function (x) { return x.role === 'Admin'; }).length === 1) { toast('Make someone else an admin first'); return; }
+    var mealDays = Object.keys(state.meals).filter(function (d) { return state.meals[d][id]; }).length;
+    var exps = state.expenses.filter(function (e) { return e.memberId === id; }).length;
+    var msg = 'Remove ' + m.name + '?';
+    if (mealDays || exps) msg += '\n\nThis also deletes their meal entries on ' + mealDays + ' day(s) and ' + exps + ' expense(s) they paid, in every month. Everyone\'s balance will change.';
+    msg += '\n\nThis can\'t be undone.';
+    if (!confirm(msg)) return;
+    Object.keys(state.meals).forEach(function (d) { delete state.meals[d][id]; if (!Object.keys(state.meals[d]).length) delete state.meals[d]; });
+    state.expenses = state.expenses.filter(function (e) { return e.memberId !== id; });
+    state.members = state.members.filter(function (x) { return x.id !== id; });
+    logAct('removed ' + m.name);
+    save(); render();
+    if (cloud) { if (m.email && !m.uid) cancelInvite(m.email); purgeMemberCloud(id); }
+    toast(m.name + ' removed');
+  }
+  function toggleRole(id) {
+    if (!requireAdmin()) return;
+    var m = memberById(id); if (!m || id === currentUserId) return;
+    if (m.role === 'Admin') {
+      if (state.members.filter(function (x) { return x.role === 'Admin'; }).length === 1) { toast('There must be at least one admin'); return; }
+      m.role = 'Member'; delete m.pin;
+    } else {
+      if (!confirm('Make ' + m.name + ' an admin?\n\nAdmins can use Quick Actions and add or remove members. ' + m.name + ' will create a PIN the next time they sign in.')) return;
+      m.role = 'Admin';
+    }
+    logAct('changed ' + m.name + '\'s role to ' + m.role);
+    save(); render(); toast(m.name + ' is now ' + (m.role === 'Admin' ? 'an admin' : 'a member'));
+  }
+  function resetPin(id) {
+    if (!requireAdmin()) return;
+    var m = memberById(id); if (!m) return;
+    if (!confirm('Reset ' + m.name + '\'s PIN?\n\nThey will create a new PIN the next time they sign in.')) return;
+    delete m.pin;
+    logAct('reset ' + m.name + '\'s PIN');
+    save(); render(); toast(m.name + '\'s PIN was reset');
+  }
+
+  // ---------- Reports ----------
+  function renderReports(t) {
+    var tr = transfers(t.rows);
+    var rows = t.rows.map(function (r) {
+      var st = statusFor(r.bal);
+      return '<tr class="border-t border-light-outline dark:border-dark-outline">' +
+        '<td class="px-3 py-3"><span class="inline-flex items-center gap-2.5">' + avatar(r.m, 'w-8 h-8 text-label-sm') + '<span class="text-body-medium">' + esc(r.m.name) + '</span></span></td>' +
+        '<td class="px-3 py-3 text-right tabular-nums ' + VAR + '">' + r.lunch + '</td><td class="px-3 py-3 text-right tabular-nums ' + VAR + '">' + r.dinner + '</td><td class="px-3 py-3 text-right tabular-nums ' + VAR + '">' + r.guests + '</td>' +
+        '<td class="px-3 py-3 text-right tabular-nums">' + num(r.meals) + '</td><td class="px-3 py-3 text-right tabular-nums">' + taka(r.cost) + '</td>' +
+        '<td class="px-3 py-3 text-right tabular-nums">' + taka(r.paid) + '</td><td class="px-3 py-3 text-right tabular-nums text-body-medium ' + st.cls + '">' + signedTaka(r.bal) + '</td>' +
+        '<td class="px-3 py-3 text-right">' + pill(st.text, st.badge) + '</td></tr>';
+    }).join('');
+    var transferList = !state.members.length ? '<p class="text-body-md ' + VAR + '">No members.</p>'
+      : tr.length ? '<ul class="flex flex-col gap-2.5">' + tr.map(function (x) {
+          return '<li class="flex items-center justify-between gap-3 p-3 rounded-md bg-light-surface dark:bg-black border border-light-outline dark:border-dark-outline">' +
+            '<span class="text-body-md"><b class="font-semibold">' + esc(x.from) + '</b> <span class="' + VAR + '">pays</span> <b class="font-semibold">' + esc(x.to) + '</b></span>' +
+            '<span class="text-body-medium tabular-nums">' + taka(x.amt) + '</span></li>';
+        }).join('') + '</ul>'
+      : '<p class="text-body-md ' + VAR + ' flex items-center gap-2"><span class="material-symbols-outlined text-[18px] text-light-success dark:text-dark-success" aria-hidden="true">check_circle</span>Everyone is settled.</p>';
+    var catRows = CATEGORIES.map(function (c) {
+      var v = t.cats[c.key], pct = t.totalExp ? v / t.totalExp * 100 : 0;
+      return '<div class="flex flex-col gap-1.5"><div class="flex items-center justify-between text-body-md"><span class="inline-flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:' + c.color + '"></span>' + esc(c.label) + '</span>' +
+        '<span class="tabular-nums"><b class="font-semibold">' + taka(v) + '</b> <span class="' + VAR + '">· ' + Math.round(pct) + '%</span></span></div>' +
+        '<div class="h-2 rounded-full bg-light-surface dark:bg-dark-surface-hover overflow-hidden"><div class="h-full rounded-full" style="width:' + pct.toFixed(1) + '%;background:' + c.color + '"></div></div></div>';
+    }).join('');
+    $('view-reports').innerHTML =
+      '<section class="' + CARD + ' p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">' +
+        '<div><h2 class="font-headline text-headline-md">Settlement report — ' + monthLabel(month) + '</h2>' +
+        '<p class="text-body-md ' + VAR + ' flex flex-wrap gap-x-3 gap-y-1 mt-1 tabular-nums"><span>' + num(t.totalMeals) + ' meals</span><span>·</span><span>' + taka(t.totalExp) + ' spent</span><span>·</span><span>৳' + t.rate.toFixed(2) + ' per meal</span></p></div>' +
+        '<div class="no-print flex gap-2"><button type="button" id="export-csv" class="' + BTN_S + '"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>Export CSV</button>' +
+        '<button type="button" id="print-report" class="' + BTN_S + '"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">print</span>Print</button></div>' +
+      '</section>' +
+      '<section class="' + CARD + ' overflow-hidden"><div class="p-5 pb-3"><h2 class="font-headline text-headline-md">Member settlement</h2><p class="font-label text-label-sm ' + VAR + '">Cost = meals × meal rate. Balance = paid − cost.</p></div>' +
+        (state.members.length ? '<div class="overflow-x-auto"><table class="w-full min-w-[820px] border-collapse"><thead><tr><th scope="col" class="' + TH + ' text-left">Member</th><th scope="col" class="' + TH + ' text-right">Lunch</th><th scope="col" class="' + TH + ' text-right">Dinner</th><th scope="col" class="' + TH + ' text-right">Guests</th><th scope="col" class="' + TH + ' text-right">Meals</th><th scope="col" class="' + TH + ' text-right">Cost</th><th scope="col" class="' + TH + ' text-right">Paid</th><th scope="col" class="' + TH + ' text-right">Balance</th><th scope="col" class="' + TH + ' text-right">Status</th></tr></thead>' +
+          '<tbody>' + rows + '</tbody><tfoot><tr class="border-t-2 border-light-outline dark:border-dark-outline bg-light-surface dark:bg-black font-title text-title-sm"><td class="px-3 py-3">Total</td><td class="px-3 py-3 text-right tabular-nums">' + sum(t.rows.map(function (r) { return r.lunch; })) + '</td><td class="px-3 py-3 text-right tabular-nums">' + sum(t.rows.map(function (r) { return r.dinner; })) + '</td><td class="px-3 py-3 text-right tabular-nums">' + sum(t.rows.map(function (r) { return r.guests; })) + '</td><td class="px-3 py-3 text-right tabular-nums">' + num(t.totalMeals) + '</td><td class="px-3 py-3 text-right tabular-nums">' + taka(sum(t.rows.map(function (r) { return r.cost; }))) + '</td><td class="px-3 py-3 text-right tabular-nums">' + taka(sum(t.rows.map(function (r) { return r.paid; }))) + '</td><td></td><td></td></tr></tfoot></table></div>'
+          : '<p class="px-5 pb-5 text-body-md ' + VAR + '">No members yet.</p>') +
+      '</section>' +
+      '<section class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">' +
+        '<article class="' + CARD + ' p-5 flex flex-col gap-4"><div><h2 class="font-headline text-headline-md">Who pays whom</h2><p class="font-label text-label-sm ' + VAR + '">Fewest payments to settle the month</p></div>' + transferList + '</article>' +
+        '<article class="' + CARD + ' p-5 flex flex-col gap-4"><div><h2 class="font-headline text-headline-md">Spending by category</h2><p class="font-label text-label-sm ' + VAR + '">' + t.expCount + ' expenses this month</p></div>' + catRows + '</article>' +
+      '</section>';
+  }
+  function csvCell(v) {
+    var s = v == null ? '' : String(v);
+    if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  function exportCSV() {
+    var t = compute(), L = [];
+    L.push(['MessMate settlement report', monthLabel(month)], []);
+    L.push(['Member', 'Role', 'Lunch', 'Dinner', 'Guest meals', 'Meals', 'Meal cost', 'Paid', 'Balance']);
+    t.rows.forEach(function (r) { L.push([r.m.name, r.m.role, r.lunch, r.dinner, r.guests, r.meals, r.cost, r.paid, r.bal]); });
+    L.push([], ['Total meals', t.totalMeals], ['Total expenses', t.totalExp], ['Meal rate', t.rate.toFixed(2)], []);
+    L.push(['Category', 'Amount']);
+    CATEGORIES.forEach(function (c) { L.push([c.label, t.cats[c.key]]); });
+    L.push([], ['From', 'To', 'Amount']);
+    transfers(t.rows).forEach(function (x) { L.push([x.from, x.to, x.amt]); });
+    L.push([], ['Date', 'Description', 'Category', 'Paid by', 'Amount']);
+    monthExpenses().sort(function (a, b) { return a.date < b.date ? -1 : 1; }).forEach(function (e) {
+      var m = memberById(e.memberId); L.push([e.date, e.note || '', CAT[e.category] ? CAT[e.category].label : e.category, m ? m.name : '', e.amount]);
+    });
+    var csv = '﻿' + L.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'messmate-report-' + month + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    toast('Report exported');
+  }
+
+  // ---------- Shell: routing, nav, month, sidebar ----------
+  function route() { var h = location.hash.slice(1); return NAV.some(function (n) { return n.id === h; }) ? h : 'dashboard'; }
+  function renderNav(active) {
+    $('nav').innerHTML = NAV.map(function (n) {
+      var on = n.id === active;
+      return '<a href="#' + n.id + '"' + (on ? ' aria-current="page"' : '') + ' class="flex items-center gap-3 px-3.5 py-2.5 rounded-md transition-colors duration-state-change ' +
+        (on ? BADGE_NEUTRAL : VAR + ' hover:bg-light-surface dark:hover:bg-dark-surface-hover hover:text-light-on-surface dark:hover:text-dark-on-surface') + '">' +
+        '<span class="material-symbols-outlined text-[20px]"' + (on ? ' style="font-variation-settings:\'FILL\' 1;"' : '') + ' aria-hidden="true">' + n.icon + '</span>' +
+        '<span class="text-body-medium">' + n.label + '</span></a>';
+    }).join('');
+  }
+  function renderShell(active) {
+    var n = NAV.find(function (x) { return x.id === active; });
+    $('page-title').textContent = n.label;
+    $('page-sub').textContent = n.sub;
+    document.title = n.label + ' — MessMate';
+    $('month-select').innerHTML = monthsList().map(function (m) { return '<option value="' + m + '"' + (m === month ? ' selected' : '') + '>' + monthLabel(m) + '</option>'; }).join('');
+    var u = me();
+    $('sidebar-user').innerHTML = u
+      ? avatar(u) + '<div class="flex flex-col min-w-0 flex-1"><span class="text-body-medium leading-tight truncate">' + esc(u.name) + '</span><span class="font-label text-label-sm ' + VAR + '">' + esc(u.role) + ' · Switch user</span></div><span class="material-symbols-outlined text-[18px] ' + VAR + '" aria-hidden="true">swap_horiz</span>'
+      : '<span class="material-symbols-outlined text-[20px] ' + VAR + '" aria-hidden="true">person</span><span class="font-label text-label-sm ' + VAR + '">' + (state.members.length ? 'Sign in' : 'Setup: add members first') + '</span>';
+    if (u && cloud) $('sidebar-user').querySelector('.font-label').textContent = u.role + ' · Sign out';
+    $('sidebar-user').setAttribute('aria-label', cloud ? 'Account and sign out' : 'Switch user');
+    document.querySelectorAll('.brand-sub').forEach(function (el) { el.textContent = cloud && cloud.messName ? cloud.messName : 'Meal Manager'; });
+    $('qa-wrap').hidden = !isAdmin();
+    qaMenu.querySelector('[data-quick="reset"]').hidden = !!FB_CFG;
+    qaMenu.querySelector('[data-quick="export"]').hidden = !!FB_CFG;
+    $('qa-clear-text').textContent = FB_CFG ? 'Clear meals & expenses' : 'Clear all data';
+    renderNav(active);
+  }
+  var RENDER = { dashboard: renderDashboard, meals: renderMeals, expenses: renderExpenses, members: renderMembers, reports: renderReports };
+  function render() {
+    var active = route(), t = compute();
+    renderShell(active);
+    NAV.forEach(function (n) { $('view-' + n.id).hidden = n.id !== active; });
+    RENDER[active](t);
+  }
+
+  window.addEventListener('hashchange', function () { setDrawer(false); render(); window.scrollTo(0, 0); });
+  $('month-select').addEventListener('change', function (e) { setMonth(e.target.value); render(); });
+
+  // View event delegation
+  $('view-dashboard').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-chart]'); if (!b) return;
+    chartMode = b.getAttribute('data-chart'); render();
+  });
+  $('view-meals').addEventListener('click', function (e) {
+    var b, changed = false, focus = null;
+    if ((b = e.target.closest('[data-mview]'))) { mealView = b.getAttribute('data-mview'); focus = '[data-mview="' + mealView + '"]'; }
+    else if ((b = e.target.closest('[data-day]'))) { var d = b.getAttribute('data-day'); selectDate(d); if (mealView === 'week') mealView = 'day'; focus = '[data-day="' + d + '"]'; }
+    else if ((b = e.target.closest('[data-toggle]'))) {
+      var id = b.getAttribute('data-toggle'), slot = +b.getAttribute('data-slot');
+      toggleMeal(selectedDate, id, slot); changed = true; focus = '[data-toggle="' + id + '"][data-slot="' + slot + '"]';
+    }
+    else if ((b = e.target.closest('[data-wtoggle]'))) {
+      var wid = b.getAttribute('data-wtoggle'), wd = b.getAttribute('data-date'), ws = +b.getAttribute('data-slot');
+      toggleMeal(wd, wid, ws); changed = true; focus = '[data-wtoggle="' + wid + '"][data-date="' + wd + '"][data-slot="' + ws + '"]';
+    }
+    else if ((b = e.target.closest('[data-guest]'))) {
+      var gid = b.getAttribute('data-guest'), delta = +b.getAttribute('data-delta');
+      changeGuests(selectedDate, gid, delta); changed = true; focus = '[data-guest="' + gid + '"][data-delta="' + delta + '"]';
+    }
+    else if ((b = e.target.closest('[data-bulk]'))) { var a = b.getAttribute('data-bulk'); changed = bulkDay(a); focus = '[data-bulk="' + a + '"]'; }
+    else if ((b = e.target.closest('[data-wbulk]'))) { var wa = b.getAttribute('data-wbulk'); changed = bulkWeek(wa); focus = '[data-wbulk="' + wa + '"]'; }
+    else if ((b = e.target.closest('[data-shift]'))) { var n = +b.getAttribute('data-shift'); selectDate(shiftDate(selectedDate, n)); focus = '[data-shift="' + n + '"]'; }
+    else if ((b = e.target.closest('[data-week-shift]'))) { var k = +b.getAttribute('data-week-shift'); selectDate(shiftDate(selectedDate, 7 * k)); focus = '[data-week-shift="' + k + '"]'; }
+    else if ((b = e.target.closest('[data-month-shift]'))) {
+      var ms = +b.getAttribute('data-month-shift'), p = month.split('-').map(Number), nd = new Date(p[0], p[1] - 1 + ms, 1);
+      setMonth(isoOf(nd).slice(0, 7)); focus = '[data-month-shift="' + ms + '"]';
+    }
+    else if (e.target.closest('[data-today]')) { var t = todayStr(); selectDate(t); focus = '[data-day="' + t + '"]'; }
+    else return;
+    if (changed) save();
+    rerenderMeals(focus);
+  });
+  // Arrow keys move between days on the calendar
+  $('view-meals').addEventListener('keydown', function (e) {
+    var b = e.target.closest('[data-day]'); if (!b || mealView !== 'day') return;
+    var step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key]; if (!step) return;
+    e.preventDefault();
+    var d = shiftDate(b.getAttribute('data-day'), step);
+    selectDate(d); rerenderMeals('[data-day="' + d + '"]');
+  });
+  $('view-expenses').addEventListener('input', function (e) {
+    if (e.target.id === 'exp-q') { expFilter.q = e.target.value; renderExpenseTable(); }
+  });
+  $('view-expenses').addEventListener('change', function (e) {
+    if (e.target.id === 'exp-cat') { expFilter.cat = e.target.value; renderExpenseTable(); }
+    if (e.target.id === 'exp-member') { expFilter.member = e.target.value; renderExpenseTable(); }
+  });
+  $('view-expenses').addEventListener('click', function (e) {
+    var ed = e.target.closest('[data-edit-exp]'), del = e.target.closest('[data-del-exp]');
+    if (ed) openDialog('expense', ed.getAttribute('data-edit-exp'));
+    if (del) {
+      var x = state.expenses.find(function (z) { return z.id === del.getAttribute('data-del-exp'); });
+      if (x && confirm('Delete this ' + taka(x.amount) + ' expense' + (x.note ? ' (' + x.note + ')' : '') + '?')) {
+        state.expenses = state.expenses.filter(function (z) { return z.id !== x.id; });
+        logAct('deleted a ' + taka(x.amount) + ' expense' + (x.note ? ' (' + x.note + ')' : '') + ' dated ' + fmtDate(x.date));
+        save(); render(); toast('Expense deleted');
+      }
+    }
+  });
+  $('view-members').addEventListener('submit', function (e) { if (e.target.id === 'member-form') { e.preventDefault(); addMember(e.target); } });
+  $('view-members').addEventListener('input', function (e) { if (e.target.id === 'member-name') $('member-error').hidden = true; });
+  $('view-members').addEventListener('click', function (e) {
+    var b;
+    if ((b = e.target.closest('[data-del-member]'))) removeMember(b.getAttribute('data-del-member'));
+    else if ((b = e.target.closest('[data-role-toggle]'))) toggleRole(b.getAttribute('data-role-toggle'));
+    else if ((b = e.target.closest('[data-reset-pin]'))) resetPin(b.getAttribute('data-reset-pin'));
+    else if ((b = e.target.closest('[data-set-email]'))) setMemberEmail(b.getAttribute('data-set-email'));
+    else if ((b = e.target.closest('[data-copy-invite]'))) copyInvite(b.getAttribute('data-copy-invite'));
+  });
+  $('view-reports').addEventListener('click', function (e) {
+    if (e.target.closest('#export-csv')) exportCSV();
+    if (e.target.closest('#print-report')) window.print();
+  });
+  document.querySelector('main').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-open]'); if (b) openDialog(b.getAttribute('data-open'));
+  });
+
+  // ---------- Theme ----------
+  function syncTheme() {
+    var dark = document.documentElement.classList.contains('dark');
+    $('theme-icon').textContent = dark ? 'dark_mode' : 'light_mode';
+    $('theme-label').textContent = dark ? 'Dark Mode' : 'Light Mode';
+  }
+  $('theme-toggle').addEventListener('click', function () {
+    var dark = document.documentElement.classList.toggle('dark');
+    try { localStorage.setItem('messmate-theme', dark ? 'dark' : 'light'); } catch (e) {}
+    syncTheme();
+  });
+  syncTheme();
+
+  // ---------- Mobile drawer ----------
+  var sidebar = $('sidebar'), backdrop = $('drawer-backdrop'), menuBtn = $('mobile-menu-btn');
+  function setDrawer(open) { sidebar.classList.toggle('drawer-open', open); backdrop.hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); }
+  menuBtn.addEventListener('click', function () { setDrawer(!sidebar.classList.contains('drawer-open')); });
+  backdrop.addEventListener('click', function () { setDrawer(false); });
+
+  // ---------- Quick actions ----------
+  var qaBtn = $('quick-actions-btn'), qaMenu = $('quick-actions-menu');
+  function setMenu(open) { qaMenu.hidden = !open; qaBtn.setAttribute('aria-expanded', String(open)); }
+  qaBtn.addEventListener('click', function (e) { e.stopPropagation(); if (!isAdmin()) { toast('Quick Actions are for admins only'); return; } setMenu(qaMenu.hidden); });
+  document.addEventListener('click', function () { setMenu(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { setMenu(false); setDrawer(false); } });
+  qaMenu.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-quick]'); if (!b) return;
+    setMenu(false);
+    if (!requireAdmin()) return;
+    var a = b.getAttribute('data-quick');
+    if (a === 'meal' || a === 'expense') openDialog(a);
+    else if (a === 'member') { if (location.hash === '#members') { var i = $('member-name'); if (i) i.focus(); } else { location.hash = '#members'; setTimeout(function () { var i = $('member-name'); if (i) i.focus(); }, 0); } }
+    else if (a === 'export') exportBackup();
+    else if (a === 'clear' && cloud) {
+      if (confirm('Delete ALL meals and expenses for everyone in ' + (cloud.messName || 'this mess') + ', in every month?\n\nMembers stay. This can\'t be undone.')) clearCloudData();
+    }
+    else if (a === 'reset') {
+      if (confirm('Replace all current data with the sample data (September 2026)?\n\nThis can\'t be undone.')) { state = buildSample(); setMonth('2026-09'); setUser(null); save(); render(); toast('Sample data loaded'); openUserDialog(); }
+    } else if (a === 'clear') {
+      if (confirm('Delete ALL members, meals and expenses?\n\nThis can\'t be undone.')) { state = emptyData(); setMonth(todayStr().slice(0, 7)); setUser(null); save(); location.hash = '#members'; render(); toast('All data cleared — add your first member'); }
+    }
+  });
+
+  // ---------- Add / edit dialog ----------
+  var dialog = $('entry-dialog'), form = $('entry-form'), err = $('form-error'), editingId = null;
+  form.category.innerHTML = CATEGORIES.map(function (c) { return '<option value="' + c.key + '">' + esc(c.label) + '</option>'; }).join('');
+  function syncKind() {
+    var meal = form.kind.value === 'meal';
+    $('expense-fields').hidden = meal;
+    $('meal-fields').hidden = !meal;
+    $('member-wrap').hidden = meal;
+    $('date-member-grid').className = meal ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-2 gap-3';
+    if (meal) renderDialogMeals();
+    err.hidden = true;
+  }
+  // One row per member with Lunch / Dinner checkboxes, prefilled from the chosen date
+  function renderDialogMeals() {
+    var day = (isValidDate(form.date.value) && state.meals[form.date.value]) || {};
+    $('dialog-meals').innerHTML = state.members.map(function (m) {
+      var v = day[m.id] || [0, 0, 0];
+      return '<div class="flex items-center justify-between gap-3 py-2 border-t border-light-outline dark:border-dark-outline">' +
+        '<span class="flex items-center gap-2.5 min-w-0">' + avatar(m, 'w-7 h-7 text-[11px]') + '<span class="text-body-medium truncate">' + esc(m.name) + '</span></span>' +
+        '<span class="flex gap-4 shrink-0">' + [0, 1].map(function (slot) {
+          return '<label class="inline-flex items-center gap-1.5 text-body-md cursor-pointer"><input type="checkbox" data-dm="' + m.id + '" data-slot="' + slot + '"' + (v[slot] ? ' checked' : '') +
+            ' class="w-4 h-4 rounded border-light-outline dark:border-dark-outline dark:bg-black text-light-primary dark:text-dark-primary focus:ring-light-primary dark:focus:ring-dark-primary">' + SLOT_NAMES[slot] + '</label>';
+        }).join('') +
+        '<label class="inline-flex items-center gap-1.5 text-body-md">Guests <input type="number" min="0" max="' + MAX_GUESTS + '" step="1" data-dg="' + m.id + '" value="' + (v[2] || 0) + '" aria-label="Guest meals for ' + esc(m.name) + '" class="w-14 rounded-md border-light-outline dark:border-dark-outline bg-light-surface-card dark:bg-black text-body-md text-center tabular-nums py-1 px-1 focus:border-light-primary focus:ring-light-primary dark:focus:ring-dark-primary"></label>' +
+        '</span></div>';
+    }).join('');
+  }
+  form.querySelectorAll('input[name="kind"]').forEach(function (r) { r.addEventListener('change', syncKind); });
+  form.date.addEventListener('change', function () { if (form.kind.value === 'meal') renderDialogMeals(); });
+  $('meal-fields').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-all-slot]'); if (!b) return;
+    var boxes = Array.prototype.slice.call($('dialog-meals').querySelectorAll('input[data-slot="' + b.getAttribute('data-all-slot') + '"]'));
+    var allOn = boxes.every(function (x) { return x.checked; });
+    boxes.forEach(function (x) { x.checked = !allOn; });
+  });
+  function defaultDate() {
+    if (route() === 'meals' && selectedDate && selectedDate.slice(0, 7) === month) return selectedDate;
+    var t = todayStr(); return t.slice(0, 7) === month ? t : month + '-01';
+  }
+
+  function openDialog(kind, expenseId) {
+    if (!state.members.length) { toast('Add a member first'); location.hash = '#members'; return; }
+    form.reset();
+    form.member.innerHTML = state.members.map(function (m) { return '<option value="' + m.id + '">' + esc(m.name) + '</option>'; }).join('');
+    editingId = expenseId || null;
+    var ex = editingId && state.expenses.find(function (e) { return e.id === editingId; });
+    form.kind.value = ex ? 'expense' : (kind || 'expense');
+    $('kind-switch').hidden = !!ex;
+    $('entry-title').textContent = ex ? 'Edit expense' : 'Add Expense / Meal';
+    form.date.value = ex ? ex.date : defaultDate();
+    if (!ex && me()) form.member.value = currentUserId;
+    if (ex) {
+      if (memberById(ex.memberId)) form.member.value = ex.memberId;
+      form.category.value = ex.category; form.amount.value = ex.amount; form.note.value = ex.note || '';
+    }
+    syncKind();
+    dialog.showModal();
+    (form.kind.value === 'meal' ? form.date : form.amount).focus();
+  }
+  $('add-btn').addEventListener('click', function () { openDialog(route() === 'meals' ? 'meal' : 'expense'); });
+  dialog.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', function () { dialog.close(); }); });
+  function fail(msg) { err.textContent = msg; err.hidden = false; }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var date = form.date.value;
+    if (!isValidDate(date)) return fail('Pick a valid date.');
+    if (form.kind.value === 'meal') {
+      var bad = false;
+      $('dialog-meals').querySelectorAll('input[data-dg]').forEach(function (x) {
+        var g = x.value.trim() === '' ? 0 : Number(x.value);
+        if (!Number.isInteger(g) || g < 0 || g > MAX_GUESTS) bad = true;
+      });
+      if (bad) return fail('Guests must be a whole number from 0 to ' + MAX_GUESTS + '.');
+      $('dialog-meals').querySelectorAll('input[data-dm]').forEach(function (x) {
+        if (memberById(x.getAttribute('data-dm'))) setMeal(date, x.getAttribute('data-dm'), +x.getAttribute('data-slot'), x.checked);
+      });
+      $('dialog-meals').querySelectorAll('input[data-dg]').forEach(function (x) {
+        if (memberById(x.getAttribute('data-dg'))) setGuests(date, x.getAttribute('data-dg'), Number(x.value) || 0);
+      });
+      var c = dayCounts(date);
+      logAct('updated meals for ' + fmtDate(date) + ' (' + c.l + ' lunch, ' + c.d + ' dinner' + (c.g ? ', ' + c.g + ' guests' : '') + ')');
+      toast('Saved ' + fmtDate(date) + ': ' + c.l + ' lunch, ' + c.d + ' dinner' + (c.g ? ', ' + c.g + ' guests' : ''));
+      selectedDate = date;
+    } else {
+      var memberId = form.member.value, m = memberById(memberId);
+      if (!m) return fail('Pick a member.');
+      var amt = parseFloat(form.amount.value);
+      if (!(amt > 0) || amt > 10000000) return fail('Enter an amount greater than 0.');
+      var rec = { date: date, memberId: memberId, category: form.category.value, amount: Math.round(amt), note: form.note.value.trim().slice(0, 80) };
+      if (editingId) {
+        var ex = state.expenses.find(function (x) { return x.id === editingId; });
+        if (ex) { Object.assign(ex, rec); ex.editedBy = currentUserId || undefined; }
+        logAct('edited a ' + taka(rec.amount) + ' expense' + (rec.note ? ' (' + rec.note + ')' : '') + ' paid by ' + m.name);
+        toast('Expense updated');
+      } else {
+        rec.id = uid('e'); rec.by = currentUserId || undefined;
+        state.expenses.push(rec);
+        logAct('added a ' + taka(rec.amount) + ' ' + (CAT[rec.category] ? CAT[rec.category].label : '') + ' expense' + (rec.note ? ' (' + rec.note + ')' : '') + ' paid by ' + m.name);
+        toast('Added ' + taka(rec.amount) + ' paid by ' + m.name);
+      }
+    }
+    save();
+    if (date.slice(0, 7) !== month) setMonth(date.slice(0, 7));
+    render(); dialog.close();
+  });
+
+  // ---------- Sign in / switch user ----------
+  var udlg = $('user-dialog'), pinForm = $('pin-form'), pendingUser = null;
+  function openUserDialog() {
+    if (FB_CFG || !state.members.length) return;
+    showUserList();
+    $('user-close').hidden = !me();
+    if (!udlg.open) udlg.showModal();
+  }
+  function showUserList() {
+    pendingUser = null;
+    $('user-title').textContent = 'Who\'s using MessMate?';
+    $('user-pick').hidden = false; pinForm.hidden = true;
+    $('user-list').innerHTML = state.members.map(function (m) {
+      var cur = m.id === currentUserId;
+      return '<button type="button" data-pick="' + m.id + '" class="flex items-center gap-3 p-3 rounded-md border text-left transition-colors duration-state-change' + FOCUS_RING + ' ' +
+        (cur ? 'border-light-primary dark:border-dark-primary bg-light-primary-container dark:bg-dark-primary-container' : 'border-light-outline dark:border-dark-outline hover:bg-light-surface dark:hover:bg-dark-surface-hover') + '">' +
+        avatar(m) + '<span class="flex-1 min-w-0"><span class="block text-body-medium truncate">' + esc(m.name) + '</span><span class="block font-label text-label-sm ' + VAR + '">' + esc(m.role) + (cur ? ' · signed in' : '') + '</span></span>' +
+        (m.role === 'Admin' ? '<span class="material-symbols-outlined text-[18px] ' + VAR + '" aria-hidden="true">lock</span>' : '') + '</button>';
+    }).join('');
+  }
+  function showPinStep(m) {
+    pendingUser = m;
+    var creating = !m.pin;
+    $('user-title').textContent = creating ? 'Create your admin PIN' : 'Enter your PIN';
+    $('user-pick').hidden = true; pinForm.hidden = false;
+    $('pin-who').innerHTML = avatar(m) + '<div><p class="text-body-medium">' + esc(m.name) + '</p><p class="font-label text-label-sm ' + VAR + '">Admin</p></div>';
+    $('pin-help').textContent = creating ? 'Choose a 4–6 digit PIN. You\'ll need it each time you switch to your admin profile.' : 'Admins confirm with their PIN.';
+    $('pin2-wrap').hidden = !creating;
+    $('pin-input').value = ''; $('pin2-input').value = ''; $('pin-error').hidden = true;
+    $('pin-input').focus();
+  }
+  function signIn(m) {
+    setUser(m.id); udlg.close(); render();
+    toast('Signed in as ' + m.name);
+  }
+  $('user-list').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-pick]'); if (!b) return;
+    var m = memberById(b.getAttribute('data-pick')); if (!m) return;
+    if (m.role === 'Admin') showPinStep(m); else signIn(m);
+  });
+  $('pin-back').addEventListener('click', showUserList);
+  $('user-close').addEventListener('click', function () { if (me()) udlg.close(); });
+  udlg.addEventListener('cancel', function (e) { if (!me()) e.preventDefault(); });
+  pinForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var m = pendingUser, pin = $('pin-input').value.trim(), errEl = $('pin-error');
+    if (!m) return showUserList();
+    var bad = function (msg) { errEl.textContent = msg; errEl.hidden = false; $('pin-input').select(); };
+    if (!/^\d{4,6}$/.test(pin)) return bad('PIN must be 4–6 digits.');
+    if (m.pin) {
+      if (pinHash(m.id, pin) !== m.pin) return bad('Wrong PIN. Try again.');
+    } else {
+      if ($('pin2-input').value.trim() !== pin) return bad('The two PINs don\'t match.');
+      m.pin = pinHash(m.id, pin);
+      setUser(m.id); logAct('set an admin PIN'); save();
+    }
+    signIn(m);
+  });
+  $('sidebar-user').addEventListener('click', function () { setDrawer(false); if (FB_CFG) cloudAccount(); else openUserDialog(); });
+
+  // ---------- Online sync (Firebase) ----------
+  // Data layout in Firestore:
+  //   users/{uid}                    -> { messId, memberId }   which mess an account belongs to
+  //   invites/{email}                -> { messId, memberId, messName, memberName, invitedBy }
+  //   messes/{messId}                -> { name, ownerUid, firstMonth, createdAt }
+  //   messes/{messId}/members/{id}   -> { name, role, color, email, uid, order }
+  //   messes/{messId}/days/{date}    -> { m: { memberId: [lunch, dinner, guests] } }
+  //   messes/{messId}/expenses/{id}  -> { date, memberId, category, amount, note, by, editedBy }
+  //   messes/{messId}/log/{id}       -> { t, by, msg }
+  var FB_VER = '13.5.1';
+  var fb = null;          // { A: auth module, F: firestore module, auth, db }
+  var synced = null;      // the state last known to be on the server; save() writes the difference
+  var pendingWrites = 0, fileData = null, deviceData = null;
+  var cloudScreen = $('cloud-screen'), cloudCard = $('cloud-card');
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function emailOk(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }
+  function memberDoc(m) { return { name: m.name, role: m.role === 'Admin' ? 'Admin' : 'Member', color: m.color | 0, email: m.email || null, uid: m.uid || null, order: typeof m.order === 'number' ? m.order : 0 }; }
+  function expenseDoc(e) { return { date: e.date, memberId: e.memberId, category: e.category, amount: e.amount, note: e.note || '', by: e.by || null, editedBy: e.editedBy || null }; }
+  function friendlyError(e) {
+    var c = (e && e.code) || '';
+    if (c === 'auth/unauthorized-domain') return 'This web address is not allowed to sign in yet. In Firebase, open Authentication → Settings → Authorized domains and add ' + location.hostname + '.';
+    if (c === 'auth/operation-not-allowed') return 'Google sign-in is not turned on. In Firebase, open Authentication → Sign-in method and enable Google.';
+    if (c === 'auth/network-request-failed' || c === 'unavailable') return 'Can\'t reach Firebase. Check your internet connection and try again.';
+    if (c === 'permission-denied') return 'Firebase refused the request. Make sure the security rules from firestore.rules are deployed (see SETUP.md).';
+    return (e && e.message) || 'Something went wrong.';
+  }
+  function col(name) { return fb.F.collection(fb.db, 'messes', cloud.messId, name); }
+  function mref(name, id) { return fb.F.doc(fb.db, 'messes', cloud.messId, name, id); }
+
+  // Write a list of operations in batches (Firestore allows 500 per batch)
+  function commitOps(ops) {
+    var F = fb.F, chain = Promise.resolve();
+    for (var i = 0; i < ops.length; i += 450) (function (chunk) {
+      chain = chain.then(function () {
+        var b = F.writeBatch(fb.db);
+        chunk.forEach(function (o) {
+          if (o[0] === 'set') b.set(o[1], o[2]);
+          else if (o[0] === 'merge') b.set(o[1], o[2], { merge: true });
+          else if (o[0] === 'update') b.update(o[1], o[2]);
+          else b.delete(o[1]);
+        });
+        return b.commit();
+      });
+    })(ops.slice(i, i + 450));
+    return chain;
+  }
+
+  // Compare the current state with the last server state and list the writes needed
+  function diffOps() {
+    var F = fb.F, ops = [];
+    function diffList(a, b, toDoc, name) {
+      var before = {}; a.forEach(function (x) { before[x.id] = JSON.stringify(toDoc(x)); });
+      var now = {};
+      b.forEach(function (x) { var j = JSON.stringify(toDoc(x)); now[x.id] = 1; if (before[x.id] !== j) ops.push(['set', mref(name, x.id), toDoc(x)]); });
+      Object.keys(before).forEach(function (id) { if (!now[id]) ops.push(['delete', mref(name, id)]); });
+    }
+    diffList(synced.members, state.members, memberDoc, 'members');
+    diffList(synced.expenses, state.expenses, expenseDoc, 'expenses');
+    var dates = {};
+    Object.keys(synced.meals).concat(Object.keys(state.meals)).forEach(function (d) { dates[d] = 1; });
+    Object.keys(dates).forEach(function (date) {
+      var a = synced.meals[date] || {}, b = state.meals[date];
+      if (!b) { if (synced.meals[date]) ops.push(['delete', mref('days', date)]); return; }
+      var patch = {}, any = false, ids = {};
+      Object.keys(a).concat(Object.keys(b)).forEach(function (id) { ids[id] = 1; });
+      Object.keys(ids).forEach(function (id) {
+        if (JSON.stringify(a[id]) !== JSON.stringify(b[id])) { patch[id] = b[id] ? b[id] : F.deleteField(); any = true; }
+      });
+      // Merge only the members that changed, so two people editing the same day don't overwrite each other
+      if (any) ops.push(['merge', mref('days', date), { m: patch }]);
+    });
+    var seen = {}; synced.log.forEach(function (x) { seen[x.id] = 1; });
+    state.log.forEach(function (x) { if (x.id && !seen[x.id]) ops.push(['set', mref('log', x.id), { t: x.t, by: x.by, msg: x.msg }]); });
+    return ops;
+  }
+  function pushDiff() {
+    var ops = diffOps();
+    if (!ops.length) return;
+    synced = clone(state);
+    pendingWrites++; setSync(navigator.onLine ? 'saving' : 'offline');
+    commitOps(ops).then(function () {
+      pendingWrites--; if (!pendingWrites) setSync('saved');
+    }, function (e) {
+      pendingWrites--; setSync('error');
+      toast(e && e.code === 'permission-denied' ? 'You don\'t have permission to make that change' : 'Couldn\'t save your change — ' + friendlyError(e));
+    });
+  }
+  function setSync(kind) {
+    var el = $('sync-status'); if (!el) return;
+    el.hidden = !cloud;
+    var map = { saving: ['progress_activity', 'Saving…', ''], saved: ['cloud_done', 'All changes saved', ''], offline: ['cloud_off', 'Offline — will sync when back online', 'text-light-danger dark:text-dark-danger'], error: ['error', 'Couldn\'t save — check connection', 'text-light-danger dark:text-dark-danger'] };
+    var v = map[kind] || map.saved;
+    el.className = 'px-2 flex items-center gap-1.5 font-label text-label-sm ' + (v[2] || VAR);
+    el.innerHTML = '<span class="material-symbols-outlined text-[16px] ' + (kind === 'saving' ? 'animate-spin' : '') + '" aria-hidden="true">' + v[0] + '</span>' + v[1];
+  }
+  window.addEventListener('online', function () { if (cloud) setSync(pendingWrites ? 'saving' : 'saved'); });
+  window.addEventListener('offline', function () { if (cloud) setSync('offline'); });
+
+  // Re-render after a change made by someone else, without stealing focus from a field being typed in
+  var renderQueued = false;
+  function selectorFor(el) {
+    if (!el || !el.attributes) return null;
+    var parts = [];
+    Array.prototype.forEach.call(el.attributes, function (a) { if (a.name.indexOf('data-') === 0) parts.push('[' + a.name + '="' + CSS.escape(a.value) + '"]'); });
+    return parts.length ? parts.join('') : (el.id ? '#' + CSS.escape(el.id) : null);
+  }
+  function scheduleRender() {
+    if (renderQueued) return;
+    renderQueued = true;
+    requestAnimationFrame(function () {
+      renderQueued = false;
+      if (!cloud || !cloud.ready) return;
+      var a = document.activeElement;
+      if (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.closest('main')) { a.addEventListener('blur', scheduleRender, { once: true }); return; }
+      var sel = a && a !== document.body && a.closest('main') ? selectorFor(a) : null;
+      render();
+      if (sel) { var el = document.querySelector(sel); if (el) el.focus(); }
+    });
+  }
+
+  // ---- Connecting ----
+  function startCloud() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (raw) { var d = JSON.parse(raw); if (d && Array.isArray(d.members) && d.members.length) deviceData = d.version === 4 ? d : migrate(d); }
+    } catch (e) {}
+    state = emptyData(); currentUserId = null;
+    if (location.protocol === 'file:') {
+      showCloud('error', 'Online sync needs MessMate to be opened from its web address (for example https://your-project.web.app), not as a file on this computer. See SETUP.md.', true);
+      return;
+    }
+    showCloud('loading', 'Connecting…');
+    var base = 'https://www.gstatic.com/firebasejs/' + FB_VER + '/';
+    Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]).then(function (mods) {
+      var app = mods[0].initializeApp(FB_CFG), A = mods[1], F = mods[2], db;
+      try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
+      catch (e) { db = F.getFirestore(app); }
+      var auth = A.getAuth(app);
+      fb = { A: A, F: F, auth: auth, db: db };
+      // Local testing only: talk to the Firebase emulators instead of the real project
+      if (FB_CFG.useEmulator) { A.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); F.connectFirestoreEmulator(db, '127.0.0.1', 8080); window.__messmateTest = fb; }
+      A.getRedirectResult(auth).catch(function (e) { showCloud('signin', friendlyError(e)); });
+      A.onAuthStateChanged(auth, onAuth);
+    }).catch(function () { showCloud('error', 'Could not load the online sync library. Check your internet connection.'); });
+  }
+  function stopListeners() {
+    if (cloud) cloud.unsubs.concat(cloud.monthUnsubs).forEach(function (u) { try { u(); } catch (e) {} });
+    cloud = null; synced = null;
+  }
+  function onAuth(user) {
+    stopListeners();
+    state = emptyData(); currentUserId = null;
+    if (!user) { showCloud('signin'); return; }
+    showCloud('loading', 'Opening your mess…');
+    var F = fb.F, db = fb.db, userRef = F.doc(db, 'users', user.uid);
+    F.getDoc(userRef).then(function (snap) {
+      if (!snap.exists()) return findInvite(user);
+      var l = snap.data();
+      return F.getDoc(F.doc(db, 'messes', l.messId, 'members', l.memberId)).then(function (ms) {
+        if (ms.exists() && ms.data().uid === user.uid) return connect(l.messId, l.memberId);
+        throw { code: 'stale-link' };
+      }).catch(function () {
+        // Removed from that mess: forget the old link and look for a new invite
+        return F.deleteDoc(userRef).then(function () { return findInvite(user); });
+      });
+    }).catch(function (e) { showCloud('error', friendlyError(e)); });
+  }
+  function findInvite(user) {
+    var email = (user.email || '').toLowerCase();
+    if (!email) { showCloud('create'); return; }
+    return fb.F.getDoc(fb.F.doc(fb.db, 'invites', email)).then(function (s) {
+      showCloud(s.exists() ? 'invite' : 'create', s.exists() ? s.data() : null);
+    });
+  }
+  function joinMess(inv) {
+    var F = fb.F, db = fb.db, user = fb.auth.currentUser, b = F.writeBatch(db);
+    b.update(F.doc(db, 'messes', inv.messId, 'members', inv.memberId), { uid: user.uid });
+    b.set(F.doc(db, 'users', user.uid), { messId: inv.messId, memberId: inv.memberId });
+    b.delete(F.doc(db, 'invites', user.email.toLowerCase()));
+    showCloud('loading', 'Joining ' + (inv.messName || 'the mess') + '…');
+    b.commit().then(function () { connect(inv.messId, inv.memberId); }, function (e) {
+      showCloud('error', e && e.code === 'permission-denied' ? 'This invite can\'t be used. It may already be taken, or the admin changed it. Ask your admin to send it again.' : friendlyError(e));
+    });
+  }
+  function createMess(f) {
+    var F = fb.F, db = fb.db, user = fb.auth.currentUser, errEl = $('create-error');
+    var fail = function (m) { errEl.textContent = m; errEl.hidden = false; };
+    var name = f.messName.value.trim();
+    if (!name) return fail('Enter a name for your mess.');
+    var src = f.source ? f.source.value : 'empty';
+    var data = src === 'device' ? deviceData : src === 'file' ? fileData : null;
+    if (src === 'file' && !fileData) return fail('Choose a backup file first.');
+    var members, meId;
+    if (data && data.members.length) { members = clone(data.members); meId = f.meId.value; }
+    else {
+      var yn = (f.yourName.value.trim() || user.displayName || 'Me').slice(0, 30);
+      members = [{ id: uid('m'), name: yn, role: 'Admin', color: 0 }]; meId = members[0].id;
+    }
+    var mine = members.find(function (m) { return m.id === meId; });
+    if (!mine) return fail('Pick which member you are.');
+    members.forEach(function (m, i) {
+      delete m.pin;
+      m.order = typeof m.order === 'number' ? m.order : i;
+      if (m.id === meId) { m.role = 'Admin'; m.uid = user.uid; m.email = (user.email || '').toLowerCase() || null; }
+      else { m.uid = null; m.email = m.email && emailOk(m.email) ? m.email.toLowerCase() : null; }
+    });
+    var months = data ? Object.keys(data.meals).concat(data.expenses.map(function (e) { return e.date; })).map(function (d) { return d.slice(0, 7); }).sort() : [];
+    var thisMonth = todayStr().slice(0, 7), firstMonth = months[0] && months[0] < thisMonth ? months[0] : thisMonth;
+    var messRef = F.doc(F.collection(db, 'messes')), messId = messRef.id;
+    // Step 1: the mess, you as its first admin, and your account link — together
+    var b = F.writeBatch(db);
+    b.set(messRef, { name: name.slice(0, 60), ownerUid: user.uid, firstMonth: firstMonth, createdAt: F.serverTimestamp() });
+    b.set(F.doc(db, 'messes', messId, 'members', meId), memberDoc(mine));
+    b.set(F.doc(db, 'users', user.uid), { messId: messId, memberId: meId });
+    showCloud('loading', 'Creating ' + name + '…');
+    b.commit().then(function () {
+      // Step 2: everything else, written as the new admin
+      var p = function (n, id) { return F.doc(db, 'messes', messId, n, id); }, ops = [];
+      members.forEach(function (m) { if (m.id !== meId) ops.push(['set', p('members', m.id), memberDoc(m)]); });
+      if (data) {
+        Object.keys(data.meals).forEach(function (d) { if (Object.keys(data.meals[d]).length) ops.push(['set', p('days', d), { m: data.meals[d] }]); });
+        data.expenses.forEach(function (e) { ops.push(['set', p('expenses', e.id), expenseDoc(e)]); });
+      }
+      ops.push(['set', p('log', uid('a')), { t: Date.now(), by: meId, msg: data ? 'created the mess and imported ' + members.length + ' members and ' + data.expenses.length + ' expenses' : 'created the mess' }]);
+      return commitOps(ops);
+    }).then(function () { setMonth(data ? (months[months.length - 1] || thisMonth) : thisMonth); connect(messId, meId); })
+      .catch(function (e) { showCloud('error', friendlyError(e)); });
+  }
+
+  function connect(messId, memberId) {
+    stopListeners();
+    var F = fb.F, db = fb.db;
+    cloud = { messId: messId, memberId: memberId, messName: '', firstMonth: todayStr().slice(0, 7), unsubs: [], monthUnsubs: [], loaded: {}, ready: false };
+    currentUserId = memberId;
+    state = emptyData(); synced = clone(state);
+    showCloud('loading', 'Loading your mess…');
+    var onErr = function (e) {
+      if (e && e.code === 'permission-denied') { stopListeners(); showCloud('error', 'You no longer have access to this mess. An admin may have removed you.'); }
+      else setSync('error');
+    };
+    cloud.unsubs.push(F.onSnapshot(F.doc(db, 'messes', messId), function (s) {
+      var d = s.data() || {};
+      cloud.messName = d.name || ''; cloud.firstMonth = d.firstMonth || cloud.firstMonth;
+      loaded('mess');
+    }, onErr));
+    cloud.unsubs.push(F.onSnapshot(col('members'), function (qs) {
+      var list = qs.docs.map(function (d) { var x = d.data(); return { id: d.id, name: x.name, role: x.role, color: x.color || 0, email: x.email || null, uid: x.uid || null, order: x.order || 0 }; })
+        .sort(function (a, b) { return a.order - b.order || (a.name < b.name ? -1 : 1); });
+      state.members = list; synced.members = clone(list);
+      loaded('members');
+    }, onErr));
+    cloud.unsubs.push(F.onSnapshot(F.query(col('log'), F.orderBy('t', 'desc'), F.limit(40)), function (qs) {
+      var list = qs.docs.map(function (d) { var x = d.data(); return { id: d.id, t: x.t, by: x.by, msg: x.msg }; });
+      state.log = list; synced.log = clone(list);
+      loaded('log');
+    }, onErr));
+    cloud.onErr = onErr;
+    listenMonth();
+  }
+  // Only the selected month (plus two weeks either side, for the week sheet) is loaded, to keep reads low
+  function listenMonth() {
+    var F = fb.F;
+    cloud.monthUnsubs.forEach(function (u) { u(); }); cloud.monthUnsubs = [];
+    var start = shiftDate(month + '-01', -14), end = shiftDate(month + '-' + pad(daysInMonth(month)), 7);
+    state.meals = {}; synced.meals = {}; state.expenses = []; synced.expenses = [];
+    delete cloud.loaded.days; delete cloud.loaded.expenses;
+    cloud.monthUnsubs.push(F.onSnapshot(F.query(col('days'), F.where(F.documentId(), '>=', start), F.where(F.documentId(), '<=', end)), function (qs) {
+      var m = {};
+      qs.docs.forEach(function (d) { var x = d.data().m || {}; if (Object.keys(x).length) m[d.id] = x; });
+      state.meals = m; synced.meals = clone(m);
+      loaded('days');
+    }, cloud.onErr));
+    cloud.monthUnsubs.push(F.onSnapshot(F.query(col('expenses'), F.where('date', '>=', month + '-01'), F.where('date', '<=', month + '-31')), function (qs) {
+      var list = qs.docs.map(function (d) { var x = d.data(); return { id: d.id, date: x.date, memberId: x.memberId, category: x.category, amount: x.amount, note: x.note || '', by: x.by || null, editedBy: x.editedBy || null }; });
+      state.expenses = list; synced.expenses = clone(list);
+      loaded('expenses');
+    }, cloud.onErr));
+  }
+  function loaded(part) {
+    if (!cloud) return;
+    cloud.loaded[part] = true;
+    var all = ['mess', 'members', 'log', 'days', 'expenses'].every(function (k) { return cloud.loaded[k]; });
+    if (!all) return;
+    if (!cloud.ready) {
+      cloud.ready = true;
+      if (!me()) { stopListeners(); showCloud('error', 'Your member profile was not found in this mess.'); return; }
+      cloudScreen.hidden = true; setSync('saved'); render();
+    } else scheduleRender();
+  }
+
+  // ---- Admin helpers for invites and removed members ----
+  function sendInvite(m) {
+    if (!cloud || !m.email || m.uid) return;
+    fb.F.setDoc(fb.F.doc(fb.db, 'invites', m.email), { messId: cloud.messId, memberId: m.id, messName: cloud.messName, memberName: m.name, invitedBy: me() ? me().name : '' })
+      .catch(function (e) { toast('Couldn\'t send the invite — ' + friendlyError(e)); });
+  }
+  function cancelInvite(email) { if (cloud && email) fb.F.deleteDoc(fb.F.doc(fb.db, 'invites', email)).catch(function () {}); }
+  function inviteText(m) {
+    return 'Join our mess "' + cloud.messName + '" on MessMate:\n' + location.origin + location.pathname + '\nSign in with Google using ' + m.email + '.';
+  }
+  function copyInvite(id) {
+    var m = memberById(id); if (!m || !m.email) return;
+    var text = inviteText(m);
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { toast('Invite message copied — send it to ' + m.name); }, function () { prompt('Copy this invite message:', text); });
+  }
+  function setMemberEmail(id) {
+    if (!requireAdmin()) return;
+    var m = memberById(id); if (!m || m.uid) return;
+    var v = prompt('Google account email for ' + m.name + ' (the one they will sign in with):', m.email || '');
+    if (v === null) return;
+    v = v.trim().toLowerCase();
+    if (v && !emailOk(v)) { toast('That doesn\'t look like an email address'); return; }
+    if (v && state.members.some(function (x) { return x.id !== id && x.email === v; })) { toast('Another member already uses that email'); return; }
+    if (m.email && m.email !== v) cancelInvite(m.email);
+    m.email = v || null;
+    logAct(v ? 'invited ' + m.name + ' (' + v + ')' : 'removed ' + m.name + '\'s email');
+    save(); render();
+    if (v) { sendInvite(m); toast('Invite ready — use "Copy invite" to send it'); }
+  }
+  // Removing a member also deletes their meals and expenses in months that aren't loaded
+  function purgeMemberCloud(id) {
+    var F = fb.F;
+    Promise.all([F.getDocs(F.query(col('expenses'), F.where('memberId', '==', id))), F.getDocs(F.query(col('days'), F.where('m.' + id, '!=', null)))]).then(function (r) {
+      var ops = [];
+      r[0].docs.forEach(function (d) { ops.push(['delete', d.ref]); });
+      r[1].docs.forEach(function (d) { var u = {}; u['m.' + id] = F.deleteField(); ops.push(['update', d.ref, u]); });
+      return commitOps(ops);
+    }).catch(function (e) { toast('Some of the removed member\'s old entries could not be deleted — ' + friendlyError(e)); });
+  }
+  function clearCloudData() {
+    var F = fb.F;
+    Promise.all([F.getDocs(col('days')), F.getDocs(col('expenses'))]).then(function (r) {
+      var ops = [];
+      r[0].docs.concat(r[1].docs).forEach(function (d) { ops.push(['delete', d.ref]); });
+      return commitOps(ops);
+    }).then(function () {
+      logAct('cleared all meals and expenses'); save();
+      toast('All meals and expenses cleared');
+    }, function (e) { toast('Couldn\'t clear — ' + friendlyError(e)); });
+  }
+  function cloudAccount() {
+    var u = fb && fb.auth.currentUser; if (!u) return;
+    if (confirm('Signed in as ' + (u.email || 'your Google account') + (cloud && cloud.messName ? ' in ' + cloud.messName : '') + '.\n\nSign out of MessMate on this device?')) fb.A.signOut(fb.auth);
+  }
+  function googleSignIn() {
+    var A = fb.A, p = new A.GoogleAuthProvider();
+    p.setCustomParameters({ prompt: 'select_account' });
+    A.signInWithPopup(fb.auth, p).catch(function (e) {
+      if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') return A.signInWithRedirect(fb.auth, p);
+      if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return;
+      showCloud('signin', friendlyError(e));
+    });
+  }
+  function parseBackup(text) {
+    var d = JSON.parse(text);
+    if (!d || !Array.isArray(d.members) || !d.meals || typeof d.meals !== 'object' || !Array.isArray(d.expenses)) throw new Error('bad');
+    return d.version === 4 ? d : migrate(d);
+  }
+  function exportBackup() {
+    var d = clone(state);
+    d.members.forEach(function (m) { delete m.pin; });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }));
+    a.download = 'messmate-backup-' + todayStr() + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    toast('Backup downloaded');
+  }
+
+  // ---- The full-screen sign-in / join / create screens ----
+  function showCloud(view, data, noRetry) {
+    cloudScreen.hidden = false;
+    var u = fb && fb.auth.currentUser;
+    var who = u ? '<p class="text-label-sm ' + VAR + ' text-center">Signed in as ' + esc(u.email || u.displayName || 'Google account') + ' · <button type="button" data-cloud="signout" class="underline hover:text-light-primary dark:hover:text-dark-primary">Use another account</button></p>' : '';
+    var logo = '<div class="flex flex-col items-center gap-3 text-center"><div class="w-12 h-12 rounded-md bg-light-primary dark:bg-dark-primary text-white dark:text-black flex items-center justify-center"><span class="material-symbols-outlined text-[26px]" aria-hidden="true">restaurant</span></div>';
+    var html;
+    if (view === 'loading') {
+      html = logo + '<h1 class="font-headline text-headline-md">MessMate</h1><p class="text-body-md ' + VAR + ' flex items-center gap-2"><span class="material-symbols-outlined text-[18px] animate-spin" aria-hidden="true">progress_activity</span>' + esc(data || 'Loading…') + '</p></div>';
+    } else if (view === 'signin') {
+      html = logo + '<h1 class="font-headline text-headline-lg">Sign in to MessMate</h1><p class="text-body-md ' + VAR + '">Meals and expenses for your whole mess, shared live with every member.</p></div>' +
+        '<button type="button" data-cloud="google" class="' + BTN_P + ' w-full !py-3"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>' +
+        (data ? '<p class="text-label-sm text-light-danger dark:text-dark-danger">' + esc(data) + '</p>' : '') +
+        '<p class="text-label-sm ' + VAR + ' text-center">New here? Sign in, then create your mess or join one your admin invited you to.</p>';
+    } else if (view === 'invite') {
+      cloudScreen._invite = data;
+      html = logo + '<h1 class="font-headline text-headline-lg">You\'re invited</h1><p class="text-body-md ' + VAR + '">' + (data.invitedBy ? esc(data.invitedBy) + ' invited you to join ' : 'Join ') + '<b class="font-semibold text-light-on-surface dark:text-dark-on-surface">' + esc(data.messName || 'a mess') + '</b> as <b class="font-semibold text-light-on-surface dark:text-dark-on-surface">' + esc(data.memberName || 'a member') + '</b>.</p></div>' +
+        '<button type="button" data-cloud="join" class="' + BTN_P + ' w-full !py-3"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">group_add</span>Join ' + esc(data.messName || 'mess') + '</button>' + who;
+    } else if (view === 'create') {
+      var srcOpt = function (val, label, sub, checked) {
+        return '<label class="flex items-start gap-2.5 p-2.5 rounded-md border border-light-outline dark:border-dark-outline cursor-pointer has-[:checked]:border-light-primary dark:has-[:checked]:border-dark-primary"><input type="radio" name="source" value="' + val + '"' + (checked ? ' checked' : '') + ' class="mt-0.5 text-light-primary dark:text-dark-primary focus:ring-light-primary dark:bg-black">' +
+          '<span><span class="block text-body-medium">' + label + '</span><span class="block text-label-sm ' + VAR + '">' + sub + '</span></span></label>';
+      };
+      var email = u && u.email ? esc(u.email) : 'your email';
+      html = logo + '<h1 class="font-headline text-headline-lg">Welcome to MessMate</h1></div>' +
+        '<div class="rounded-md border border-light-outline dark:border-dark-outline p-4 flex flex-col gap-2"><h2 class="font-title text-title-sm">Joining an existing mess?</h2>' +
+          '<p class="text-body-md ' + VAR + '">Ask your mess admin to add <b class="font-semibold text-light-on-surface dark:text-dark-on-surface">' + email + '</b> on their Members page, then check again.</p>' +
+          '<button type="button" data-cloud="recheck" class="' + BTN_S + ' self-start !py-2"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>Check again</button></div>' +
+        '<form id="create-form" class="flex flex-col gap-3" novalidate><h2 class="font-title text-title-sm">Or start a new mess (you\'ll be its admin)</h2>' +
+          '<label class="flex flex-col gap-1.5"><span class="font-label text-label-sm ' + VAR + '">Mess name</span><input name="messName" maxlength="60" placeholder="e.g. Green Villa Mess" class="' + INPUT + '"></label>' +
+          '<fieldset class="flex flex-col gap-2"><legend class="font-label text-label-sm ' + VAR + ' mb-1.5">Start with</legend>' +
+            srcOpt('empty', 'A fresh start', 'Just you. Add members afterwards.', true) +
+            (deviceData ? srcOpt('device', 'Data saved in this browser', deviceData.members.length + ' members, ' + deviceData.expenses.length + ' expenses', false) : '') +
+            srcOpt('file', 'A backup file', 'From "Download backup" in Quick Actions', false) +
+            '<input type="file" name="backup" accept=".json,application/json" hidden class="text-label-sm">' +
+          '</fieldset>' +
+          '<label data-src="empty" class="flex flex-col gap-1.5"><span class="font-label text-label-sm ' + VAR + '">Your name</span><input name="yourName" maxlength="30" value="' + esc(u && u.displayName ? u.displayName.split(' ')[0] : '') + '" class="' + INPUT + '"></label>' +
+          '<label data-src="import" class="flex flex-col gap-1.5" hidden><span class="font-label text-label-sm ' + VAR + '">Which member are you?</span><select name="meId" class="' + INPUT + '"></select></label>' +
+          '<p id="create-error" class="text-label-sm text-light-danger dark:text-dark-danger" hidden></p>' +
+          '<button type="submit" class="' + BTN_P + ' w-full !py-3"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_home</span>Create mess</button>' +
+        '</form>' + who;
+    } else {
+      html = logo + '<h1 class="font-headline text-headline-md">Can\'t open MessMate</h1><p class="text-body-md ' + VAR + '">' + esc(data || 'Something went wrong.') + '</p></div>' +
+        (noRetry ? '' : '<button type="button" data-cloud="retry" class="' + BTN_P + ' w-full">Try again</button>') + who;
+    }
+    cloudCard.innerHTML = html;
+  }
+  function syncCreateSource() {
+    var f = $('create-form'); if (!f) return;
+    var src = f.source.value, data = src === 'device' ? deviceData : src === 'file' ? fileData : null;
+    f.backup.hidden = src !== 'file';
+    f.querySelector('[data-src="empty"]').hidden = src !== 'empty';
+    f.querySelector('[data-src="import"]').hidden = src === 'empty' || !data;
+    if (data) f.meId.innerHTML = data.members.map(function (m) { return '<option value="' + esc(m.id) + '"' + (m.role === 'Admin' ? ' selected' : '') + '>' + esc(m.name) + ' (' + esc(m.role) + ')</option>'; }).join('');
+    $('create-error').hidden = true;
+  }
+  cloudCard.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-cloud]'); if (!b || !fb) return;
+    var a = b.getAttribute('data-cloud');
+    if (a === 'google') googleSignIn();
+    else if (a === 'signout') fb.A.signOut(fb.auth);
+    else if (a === 'join') joinMess(cloudScreen._invite);
+    else if (a === 'recheck') onAuth(fb.auth.currentUser);
+    else if (a === 'retry') location.reload();
+  });
+  cloudCard.addEventListener('change', function (e) {
+    var f = $('create-form'); if (!f) return;
+    if (e.target.name === 'source') syncCreateSource();
+    if (e.target.name === 'backup' && e.target.files[0]) {
+      var r = new FileReader();
+      r.onload = function () {
+        try { fileData = parseBackup(r.result); if (!fileData.members.length) throw new Error('empty'); syncCreateSource(); }
+        catch (x) { fileData = null; syncCreateSource(); var el = $('create-error'); el.textContent = 'That file isn\'t a MessMate backup with members in it.'; el.hidden = false; }
+      };
+      r.readAsText(e.target.files[0]);
+    }
+  });
+  cloudCard.addEventListener('submit', function (e) { if (e.target.id === 'create-form') { e.preventDefault(); createMess(e.target); } });
+
+  // ---------- Toast ----------
+  var toastEl = $('toast'), toastTimer;
+  function toast(msg) {
+    toastEl.textContent = msg; toastEl.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.hidden = true; }, 2600);
+  }
+
+  if (FB_CFG) startCloud();
+  else {
+    if (currentUserId && !me()) setUser(null);
+    render();
+    if (state.members.length && !me()) openUserDialog();
+  }
+})();
+</script>
+</body>
+</html>
