@@ -45,12 +45,11 @@
       --cat-groceries: #0d9488; --cat-groceries-tint: #e0f3f1;
       --cat-bazar: #b7860b;     --cat-bazar-tint: #f9f0d9;
       --cat-utilities: #4f6bed; --cat-utilities-tint: #e8ecfe;
-      /* See-through layers, so the glow and grid carry on underneath */
+      /* See-through layers, so the glow carries on underneath */
       --card-fill: rgb(255 255 255 / .84); --field-fill: #fff; --line: rgb(110 72 44 / .16); --subtle: rgb(110 72 44 / .07);
       --tint: rgb(240 129 58 / .15); --ok-tint: rgb(34 160 84 / .13); --warn-tint: rgb(224 165 0 / .18);
       --seg: rgb(110 72 44 / .11); --seg-on: #fff;
-      --grid: rgb(120 72 40 / .07); --glow: rgb(240 129 58 / .14); --glow-2: rgb(240 129 58 / .08);
-      --cell: 72px;
+      --glow: rgb(240 129 58 / .14); --glow-2: rgb(240 129 58 / .08);
     }
     @media screen {
       html.dark {   /* warm charcoal, orange accent */
@@ -69,22 +68,17 @@
         --card-fill: rgb(255 255 255 / .035); --field-fill: rgb(255 255 255 / .04); --line: rgb(255 255 255 / .1); --subtle: rgb(255 255 255 / .055);
         --tint: rgb(240 129 58 / .18); --ok-tint: rgb(104 211 145 / .15); --warn-tint: rgb(240 205 110 / .15);
         --seg: rgb(0 0 0 / .28); --seg-on: rgb(255 255 255 / .13);
-        --grid: rgb(255 255 255 / .03); --glow: rgb(232 105 37 / .155); --glow-2: rgb(232 105 37 / .06);
+        --glow: rgb(232 105 37 / .155); --glow-2: rgb(232 105 37 / .06);
       }
     }
-    @media (max-width: 1023px) { :root { --cell: 10vw; } }
-    @media (max-width: 639px) { :root { --cell: 20vw; } }   /* whole squares across, so no line runs along a card's edge */
 
-    /* Page background: a faint grid that fades out towards the bottom, a soft ember glow and a little film grain */
+    /* Page background: a soft ember glow and a little film grain */
     body::before, dialog.gate::before, #cloud-screen::before {
       content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
       background:
         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 -.03'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E"),
         radial-gradient(ellipse max(38vw, 330px) max(48vh, 330px) at 24% 38%, var(--glow), transparent),
-        radial-gradient(ellipse max(40vw, 300px) 46vh at 100% 100%, var(--glow-2), transparent),
-        linear-gradient(transparent 58%, rgb(var(--c-page)) 94%),
-        linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / var(--cell) var(--cell),
-        linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / var(--cell) var(--cell);
+        radial-gradient(ellipse max(40vw, 300px) 46vh at 100% 100%, var(--glow-2), transparent);
     }
     @media print, (prefers-contrast: more) { body::before, dialog.gate::before, #cloud-screen::before { display: none; } }
     html { background: rgb(var(--c-page)); -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
