@@ -1,6 +1,6 @@
 # Putting MessMate online
 
-Right now MessMate keeps its data in one browser. Once you finish these steps, it runs at a web address like `https://your-mess.web.app`. Every member opens that address on their own phone and signs in with Google. Meals and expenses then update live on everyone's screen.
+Right now MessMate keeps its data in one browser. People join with just a name and email, but only on that device: nothing is sent anywhere, and other phones don't see it. Once you finish these steps, it runs at a web address like `https://your-mess.web.app`. Every member opens that address on their own phone and signs in with Google. Meals and expenses then update live on everyone's screen.
 
 This uses Firebase from Google. The free **Spark** plan is far more than a mess needs, and you don't need a credit card. Setup takes about 15 minutes.
 
@@ -68,7 +68,7 @@ When it finishes, it prints your **Hosting URL**, for example `https://green-vil
 ## 6. Start using it
 
 1. **You (the admin):** open the Hosting URL and click **Continue with Google**, then **Create mess**.
-   - To keep the meals and expenses you've already entered, open the link **in the same browser you've been using** and choose **"Data saved in this browser"**. Then pick which member you are.
+   - To keep the meals and expenses you've already entered, open the link **in the same browser you've been using** and choose **"Data saved in this browser"**. Then pick which member you are. Anyone who joined there with an email is invited automatically, as long as it's the email of their Google account.
    - Or, before step 2, open MessMate on the device that has your data and open **Settings** (tap your picture) → **Download backup**. Then choose **"A backup file"** here.
 2. **Invite members:** on the **Members** page, add each person's **Google email**, or open an existing member and choose **Invite by email**. Then open the member, choose **Copy invite message** and send them the message on WhatsApp or Messenger.
 3. **Members:** they open the link, sign in with that same Google account and tap **Join**. That's it. On a phone, they can use **Add to Home Screen** so it opens like an app.

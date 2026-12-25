@@ -201,13 +201,14 @@
     .sheet-foot { display: flex; gap: 10px; padding: 14px 20px 20px; border-top: 1px solid var(--line); }
     .sheet-foot > .btn { flex: 1 1 0; }
 
-    /* First screen: choose who you are */
+    /* First screen: join, or choose who you are */
     .gate-brand { display: none; }
     dialog.gate { width: 100vw; height: 100vh; height: 100dvh; max-height: none !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: rgb(var(--c-page)); box-shadow: none; animation: none !important; overflow-y: auto; }
     dialog.gate > * { width: min(420px, 100%); margin-inline: auto; flex-shrink: 0; }
     dialog.gate .gate-brand { display: flex; margin-top: max(9vh, 40px); }
     dialog.gate .sheet-head { justify-content: center; padding: 20px 20px 0; text-align: center; }
     dialog.gate .sheet-body { overflow: visible; padding-bottom: 40px; }
+    dialog.gate #join-help { text-align: center; margin-bottom: 4px; }
 
     .choice input { position: absolute; opacity: 0; pointer-events: none; }
     .choice > span { display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; padding: 12px 6px; border: 1px solid rgb(var(--c-edge) / .55); border-radius: 12px; text-align: center; font-size: 13px; line-height: 16px; font-weight: 500; cursor: pointer; }
@@ -343,15 +344,28 @@
   </form>
 </dialog>
 
-<!-- Choose who is using this device -->
+<!-- Join with a name and email, or choose who is using this device -->
 <dialog id="user-dialog" class="sheet" aria-labelledby="user-title">
   <div class="gate-brand flex-col items-center gap-3">
     <span class="w-14 h-14 rounded-2xl logo"><span class="material-symbols-outlined icon-fill text-[30px]" aria-hidden="true">restaurant</span></span>
     <span class="font-display text-h1">MessMate</span>
   </div>
-  <div class="sheet-head"><h2 id="user-title" class="font-display text-h2">Choose your profile</h2><button type="button" id="user-close" class="icon-btn" aria-label="Close"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">close</span></button></div>
+  <div class="sheet-head"><h2 id="user-title" class="font-display text-h2">Join your mess</h2><button type="button" id="user-close" class="icon-btn" aria-label="Close"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">close</span></button></div>
   <div class="sheet-body">
-    <div id="user-pick"><div id="user-list" class="card rows overflow-hidden"></div></div>
+    <form id="join-form" class="flex flex-col gap-4" novalidate hidden>
+      <div id="join-who" class="flex items-center gap-3" hidden></div>
+      <p id="join-help" class="text-body text-muted"></p>
+      <label class="label">Name<input id="join-name" name="name" type="text" maxlength="30" autocomplete="name" autocapitalize="words" enterkeyhint="next" placeholder="e.g. Sakib" aria-describedby="join-error" class="field font-normal"></label>
+      <label class="label">Email<input id="join-email" name="email" type="email" maxlength="120" autocomplete="email" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="name@example.com" aria-describedby="join-error" class="field font-normal"></label>
+      <p id="join-error" class="text-sub font-medium text-bad" role="alert" hidden></p>
+      <button type="submit" id="join-submit" class="btn btn-primary">Join</button>
+      <button type="button" id="join-back" class="btn btn-text"></button>
+      <p class="text-sub text-muted text-center">Everything is saved on this device only.</p>
+    </form>
+    <div id="user-pick">
+      <div id="user-list" class="card rows overflow-hidden"></div>
+      <button type="button" id="join-open" class="btn btn-secondary w-full mt-4"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">person_add</span>Join with name and email</button>
+    </div>
     <form id="pin-form" class="flex flex-col gap-4" novalidate hidden>
       <div id="pin-who" class="flex items-center gap-3"></div>
       <p id="pin-help" class="text-body text-muted" hidden></p>
@@ -820,19 +834,18 @@
     document.querySelectorAll('[data-bar]').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-bar') === i)); });
     $('chart-detail').innerHTML = chartDetail(chartData[i]);
   }
-  function addMemberButton() { return '<button type="button" data-add-member class="btn btn-primary">' + icon('person_add') + 'Add member</button>'; }
+  function addMemberButton() { return '<button type="button" data-add-member class="btn btn-primary">' + icon('person_add') + (state.members.length ? 'Add member' : 'Add yourself') + '</button>'; }
 
   function renderDashboard(t) {
     if (!state.members.length) {
-      $('view-dashboard').innerHTML = emptyState('group_add', 'Set up your mess', 'Add the people who share meals. Then log meals and expenses, and MessMate works out who owes what.', addMemberButton());
+      $('view-dashboard').innerHTML = emptyState('group_add', 'Set up your mess', 'Add yourself first, then the people who share meals. Log meals and expenses, and MessMate works out who owes what.', addMemberButton());
       return;
     }
     $('view-dashboard').innerHTML =
       '<div class="grid gap-4 lg:grid-cols-5">' + heroCard(t.rows.find(function (r) { return r.m.id === currentUserId; }), t) +
         '<div class="grid grid-cols-2 gap-3 lg:hidden"><button type="button" data-open="expense" class="btn btn-primary">' + icon('add') + 'Add expense</button><button type="button" data-log-meals class="btn btn-secondary">' + icon('restaurant_menu') + 'Log meals</button></div>' +
         statsCard(t, 'lg:col-span-3') + '</div>' +
-      '<div class="grid gap-4 xl:grid-cols-5 items-start"><div class="xl:col-span-3 min-w-0">' + balancesCard(t) + '</div><div class="xl:col-span-2 min-w-0">' + spendingCard(t, 'Spending') + '</div></div>' +
-      mealsChartCard();
+      balancesCard(t) + mealsChartCard();
   }
 
   // ---------- Meals (day sheet, week sheet, calendar) ----------
@@ -1111,20 +1124,29 @@
         return '<tr>' + person(r.m) + td(r.m.role, 0, 'text-muted') + (cloud ? td(accountTag(r.m)) : '') + td(num(r.meals), 1) + td(taka(r.paid), 1) + td(balanceInline(r.bal), 1) +
           (admin ? td('<button type="button" data-member="' + r.m.id + '" class="icon-btn" aria-label="Manage ' + esc(r.m.name) + '" title="Manage">' + icon('more_vert') + '</button>', 1, '!py-1') : '') + '</tr>';
       }).join(''), '', 560)) +
-      '<p class="px-1 text-sub text-muted">' + (admin ? 'Balances are for ' + monthLabel(month) + '. Members can log meals and expenses. Only admins can add or change members.'
-        : 'Balances are for ' + monthLabel(month) + '. Only an admin can add or change members' + (admins.length ? ': ask ' + esc(admins.map(function (a) { return a.name; }).join(' or ')) : '') + '.') + '</p>';
+      '<p class="px-1 text-sub text-muted">' + (admin ? 'Balances are for ' + monthLabel(month) + '. Members can log meals and expenses. ' + (cloud ? 'Only admins can add or change members.' : 'New people can join with their name and email. Only admins can change or remove members.')
+        : 'Balances are for ' + monthLabel(month) + (cloud ? '. Only an admin can add or change members' : '. New people can join with their name and email. Only an admin can change or remove members') + (admins.length ? ': ask ' + esc(admins.map(function (a) { return a.name; }).join(' or ')) : '') + '.') + '</p>';
   }
 
   var memberDlg = $('member-dialog');
+  function cleanName(v) { return v.trim().replace(/\s+/g, ' '); }
+  function sameName(name) { return state.members.find(function (m) { return m.name.toLowerCase() === name.toLowerCase(); }); }
+  function sameEmail(email) { return state.members.find(function (m) { return !!email && m.email === email; }); }
+  function newMember(name, role, email) {
+    var used = state.members.map(function (m) { return (m.color | 0) % AVATARS; });
+    var color = 0; while (used.indexOf(color) !== -1 && color < AVATARS) color++;
+    if (color >= AVATARS) color = state.members.length % AVATARS;
+    return { id: uid('m'), name: name, role: role, color: color, order: Date.now(), email: email || null };
+  }
   function openAddMember() {
     if (!requireAdmin()) return;
-    var first = !hasAdmin();
-    $('member-title').textContent = first ? 'Add yourself' : 'Add member';
+    if (!cloud && !state.members.length) { openUserDialog(); return; }   // the first person joins, and becomes the admin
+    $('member-title').textContent = 'Add member';
     $('member-body').innerHTML = '<form id="member-form" class="flex flex-col gap-4" novalidate>' +
       '<label class="label">Name<input id="member-name" name="memberName" type="text" maxlength="30" autocomplete="off" placeholder="e.g. Sakib" class="field font-normal"></label>' +
       (cloud ? '<label class="label">Google email (optional)<input name="memberEmail" type="email" autocomplete="off" placeholder="name@gmail.com" class="field font-normal"></label>' : '') +
-      '<label class="label">Role<select name="memberRole" class="field font-normal"><option' + (first ? '' : ' selected') + '>Member</option><option' + (first ? ' selected' : '') + '>Admin</option></select></label>' +
-      '<p class="text-sub text-muted">' + (cloud ? 'They open MessMate, sign in with that Google account and join automatically.' : 'Admins manage members and mess data, and choose a PIN when they first sign in.') + '</p>' +
+      '<label class="label">Role<select name="memberRole" class="field font-normal"><option selected>Member</option><option>Admin</option></select></label>' +
+      '<p class="text-sub text-muted">' + (cloud ? 'They open MessMate, sign in with that Google account and join automatically.' : 'They can join on this device with the same name and their email.') + '</p>' +
       '<p id="member-error" class="text-sub font-medium text-bad" role="alert" hidden></p><p id="member-done" class="text-sub font-medium text-ok" role="status" hidden></p>' +
       '<div class="flex gap-2.5 pt-1"><button type="button" data-close class="btn btn-secondary flex-1">Close</button><button type="submit" class="btn btn-primary flex-1">Add</button></div></form>';
     memberDlg.showModal(); $('member-name').focus();
@@ -1140,7 +1162,7 @@
       (mine ? '' : act('data-del-member', 'person_remove', 'Remove from mess', true));
     $('member-title').textContent = 'Manage member';
     $('member-body').innerHTML = '<div class="flex flex-col gap-5"><div class="flex items-center gap-3">' + avatar(m, 'w-12 h-12 text-h2') + '<div class="min-w-0"><p class="text-row font-semibold">' + nameLine(m) + '</p><p class="flex flex-wrap items-center gap-x-2 text-sub text-muted">' + esc(m.role) + (m.email ? '<span class="truncate">' + esc(m.email) + '</span>' : '') + accountTag(m) +
-        (!cloud && m.role === 'Admin' ? (m.pin ? ' · PIN set' : ' · PIN not set yet') : '') + '</p></div></div>' +
+        (!cloud && m.role === 'Admin' ? (m.pin ? ' · PIN set' : m.email ? '' : ' · PIN not set yet') : '') + '</p></div></div>' +
       '<dl class="grid grid-cols-3 gap-2 text-center">' + [['Meals', num(r.meals)], ['Paid', taka(r.paid)], [r.bal < 0 ? 'To pay' : r.bal > 0 ? 'To receive' : 'Balance', taka(Math.abs(r.bal))]].map(function (x) { return '<div class="rounded-xl bg-subtle py-2.5 px-1"><dt class="text-sub text-muted">' + x[0] + '</dt><dd class="text-row font-semibold tabular-nums">' + x[1] + '</dd></div>'; }).join('') + '</dl>' +
       (acts ? '<div class="menu">' + acts + '</div>' : '') + (mine ? '<p class="text-sub text-muted">This is you. Another admin can change your role or remove you.</p>' : '') + '</div>';
     openSheet(memberDlg);
@@ -1148,26 +1170,22 @@
   function requireAdmin() { if (isAdmin()) return true; toast('Only an admin can do that'); return false; }
   function addMember(form) {
     if (!requireAdmin()) return;
-    var name = form.memberName.value.trim().replace(/\s+/g, ' '), role = form.memberRole.value === 'Admin' ? 'Admin' : 'Member';
+    var name = cleanName(form.memberName.value), role = form.memberRole.value === 'Admin' ? 'Admin' : 'Member';
     var email = form.memberEmail ? form.memberEmail.value.trim().toLowerCase() : '';
     var err = $('member-error'), done = $('member-done');
     var problem = !name ? 'Enter a name.'
-      : state.members.some(function (m) { return m.name.toLowerCase() === name.toLowerCase(); }) ? 'A member named "' + name + '" already exists.'
+      : sameName(name) ? 'A member named "' + name + '" already exists.'
       : email && !emailOk(email) ? 'That email doesn\'t look right.'
-      : email && state.members.some(function (m) { return m.email === email; }) ? 'Another member already uses that email.' : '';
+      : sameEmail(email) ? 'Another member already uses that email.' : '';
     done.hidden = true; err.hidden = !problem; err.textContent = problem;
     if (problem) { form.memberName.focus(); return; }
-    var used = state.members.map(function (m) { return (m.color | 0) % AVATARS; });
-    var color = 0; while (used.indexOf(color) !== -1 && color < AVATARS) color++;
-    if (color >= AVATARS) color = state.members.length % AVATARS;
-    var nm = { id: uid('m'), name: name, role: role, color: color, order: Date.now() };
-    if (cloud) { nm.email = email || null; nm.uid = null; }
+    var nm = newMember(name, role, email);
+    if (cloud) nm.uid = null;
     state.members.push(nm);
     logAct('added ' + name + ' as ' + (role === 'Admin' ? 'an admin' : 'a member') + (email ? ' and invited ' + email : ''));
     save(); render();
     if (cloud && email) sendInvite(nm);
-    // The first member signs in straight away; after that the form stays open to add the next person
-    if (!me()) { memberDlg.close(); openUserDialog(); if (role === 'Admin' && !cloud) showPinStep(nm); return; }
+    // The form stays open to add the next person
     form.reset(); form.memberRole.value = 'Member';
     done.textContent = cloud && email ? name + ' added. Open their name in the list to copy the invite message.' : name + ' added.'; done.hidden = false;
     form.memberName.focus();
@@ -1206,12 +1224,12 @@
       if (state.members.filter(function (x) { return x.role === 'Admin'; }).length === 1) { toast('There must be at least one admin'); return; }
       apply('Member'); return;
     }
-    ask({ title: 'Make ' + m.name + ' an admin?', ok: 'Make admin', body: ['Admins can add, change and remove members, and manage the mess data.', cloud ? '' : m.name + ' will create a PIN the next time they sign in.'] }).then(function (yes) { if (yes) apply('Admin'); });
+    ask({ title: 'Make ' + m.name + ' an admin?', ok: 'Make admin', body: ['Admins can add, change and remove members, and manage the mess data.', cloud || m.email ? '' : m.name + ' will create a PIN the next time they sign in.'] }).then(function (yes) { if (yes) apply('Admin'); });
   }
   function resetPin(id) {
     if (!requireAdmin()) return;
     var m = memberById(id); if (!m) return;
-    ask({ title: 'Reset ' + m.name + '\'s PIN?', ok: 'Reset PIN', body: ['They will create a new PIN the next time they sign in.'] }).then(function (yes) {
+    ask({ title: 'Reset ' + m.name + '\'s PIN?', ok: 'Reset PIN', body: [m.email ? 'They can then sign in with their email.' : 'They will create a new PIN the next time they sign in.'] }).then(function (yes) {
       if (!yes) return;
       delete m.pin;
       logAct('reset ' + m.name + '\'s PIN');
@@ -1411,12 +1429,12 @@
   function applyTheme() { document.querySelector('meta[name="theme-color"]').content = document.documentElement.classList.contains('dark') ? '#131211' : '#FAF5EF'; }
   applyTheme();
   function renderSettings() {
-    var u = me(), mail = cloud && fb.auth.currentUser ? fb.auth.currentUser.email : '';
+    var u = me(), mail = cloud && fb.auth.currentUser ? fb.auth.currentUser.email : u && u.email;
     var row = function (attrs, ic, label, sub, end, danger) {
       return '<button type="button" ' + attrs + (danger ? ' class="text-bad"' : '') + '>' + icon(ic, 'text-[22px] ' + (danger ? '' : 'text-muted')) + '<span class="flex-1 min-w-0"><span class="block text-row font-medium">' + label + '</span>' + (sub ? '<span class="block text-sub text-muted">' + sub + '</span>' : '') + '</span>' + (end || '') + '</button>';
     };
     $('settings-body').innerHTML =
-      (u ? '<div class="flex items-center gap-3">' + avatar(u, 'w-12 h-12 text-h2') + '<div class="min-w-0 flex-1"><p class="text-row font-semibold truncate">' + esc(u.name) + '</p><p class="text-sub text-muted truncate">' + esc(u.role) + (mail ? ' · ' + esc(mail) : '') + '</p></div>' +
+      (u ? '<div class="flex items-center gap-3">' + avatar(u, 'w-12 h-12 text-h2') + '<div class="min-w-0 flex-1"><p class="text-row font-semibold truncate">' + esc(u.name) + '</p><p class="text-sub text-muted">' + esc(u.role) + (mail ? '<span class="block [overflow-wrap:anywhere]">' + esc(mail) + '</span>' : '') + '</p></div>' +
         '<button type="button" data-do="' + (cloud ? 'signout' : 'switch') + '" class="btn btn-secondary btn-small">' + (cloud ? 'Sign out' : 'Switch') + '</button></div>' : '') +
       '<div class="menu">' + row('data-do="theme" role="switch" aria-checked="' + document.documentElement.classList.contains('dark') + '"', 'dark_mode', 'Dark mode', '', '<span class="switch"></span>') + '</div>' +
       (isAdmin() ? '<section><h3 class="mb-2 text-sub font-medium text-muted">Mess data</h3><div class="menu">' +
@@ -1440,7 +1458,7 @@
     if (a === 'export') exportBackup();
     else if (a === 'sample') {
       ask({ title: 'Load sample data?', body: ['This replaces every member, meal and expense in this browser with an example month (September 2026).', 'It can\'t be undone. Download a backup first if you want to keep your data.'], ok: 'Replace data', danger: true }).then(function (yes) {
-        if (yes) { state = buildSample(); setMonth('2026-09'); setUser(null); save(); render(); openUserDialog(); }
+        if (yes) { state = buildSample(); setMonth('2026-09'); setUser(null); save(); render(); openUserDialog(true); }
       });
     } else if (a === 'clear' && cloud) {
       ask({ title: 'Clear all meals and expenses?', body: ['This deletes them for everyone in ' + (cloud.messName || 'this mess') + ', in every month. Members stay.', 'It can\'t be undone.'], ok: 'Clear', danger: true }).then(function (yes) { if (yes) clearCloudData(); });
@@ -1506,50 +1524,112 @@
     render(); dialog.close();
   });
 
-  // ---------- Choose / switch profile ----------
-  var udlg = $('user-dialog'), pinForm = $('pin-form'), pendingUser = null;
-  function openUserDialog() {
-    if (FB_CFG || !state.members.length) return;
-    showUserList();
-    $('user-close').hidden = !me();
-    udlg.classList.toggle('gate', !me());   // full screen until someone is signed in
+  // ---------- Join, choose or switch profile (without online sync) ----------
+  // Emails here only tell people apart on this device: nothing is sent, and nobody checks who owns the address.
+  var udlg = $('user-dialog'), joinForm = $('join-form'), pinForm = $('pin-form');
+  var pendingUser = null;   // the profile being signed in to
+  var pendingEmail = '';    // saved to that profile once its PIN is right
+  function isGate() { return udlg.classList.contains('gate'); }
+  // Someone new sees the join screen. `list` starts with the profiles instead, as does switching.
+  function openUserDialog(list) {
+    if (FB_CFG) return;
+    udlg.classList.toggle('gate', !me() && state.members.length > 0);   // full screen until someone is signed in
+    $('user-close').hidden = isGate();
+    if (list || me()) showUserList(); else showJoin();
     openSheet(udlg);
   }
+  function showStep(id, title) {
+    ['join-form', 'user-pick', 'pin-form'].forEach(function (x) { $(x).hidden = x !== id; });
+    $('user-title').textContent = title;
+  }
+  function who(m) { return avatar(m, 'w-12 h-12 text-h2') + '<div class="min-w-0"><p class="text-row font-semibold truncate">' + esc(m.name) + '</p><p class="text-sub text-muted">' + esc(m.role) + '</p></div>'; }
+  // Given an admin who joined by email and has no PIN, this only asks for that email
+  function showJoin(m) {
+    var first = !state.members.length;
+    pendingUser = m || null; pendingEmail = '';
+    showStep('join-form', m ? 'Enter your email' : first ? 'Set up your mess' : 'Join your mess');
+    joinForm.reset(); joinError('');
+    $('join-who').hidden = !m; $('join-who').innerHTML = m ? who(m) : '';
+    $('join-help').textContent = m ? 'Use the email you joined with.' : first ? 'You\'re the first one here, so you\'ll be the admin. No password needed.' : 'Just your name and email. No password needed.';
+    $('join-name').parentNode.hidden = !!m;
+    $('join-submit').textContent = m ? 'Continue' : first ? 'Start' : 'Join';
+    $('join-back').textContent = m ? 'Back' : 'Already a member? Choose your profile';
+    $('join-back').hidden = first;
+  }
   function showUserList() {
-    pendingUser = null;
-    $('user-title').textContent = 'Choose your profile';
-    $('user-pick').hidden = false; pinForm.hidden = true;
+    pendingUser = null; pendingEmail = '';
+    showStep('user-pick', 'Choose your profile');
     $('user-list').innerHTML = state.members.map(function (m) {
       return '<button type="button" data-pick="' + m.id + '" class="row-btn px-4 py-3">' + avatar(m) + '<span class="flex-1 min-w-0"><span class="block text-row font-semibold">' + nameLine(m) + '</span><span class="block text-sub text-muted">' + esc(m.role) + '</span></span>' +
         '<span class="text-muted">' + icon(m.role === 'Admin' ? 'lock' : 'chevron_right') + '</span></button>';
     }).join('');
   }
   function showPinStep(m) {
-    pendingUser = m;
     var creating = !m.pin;
-    $('user-title').textContent = creating ? 'Create your admin PIN' : 'Enter your PIN';
-    $('user-pick').hidden = true; pinForm.hidden = false;
-    $('pin-who').innerHTML = avatar(m, 'w-12 h-12 text-h2') + '<div><p class="text-row font-semibold">' + esc(m.name) + '</p><p class="text-sub text-muted">Admin</p></div>';
+    pendingUser = m; pendingEmail = '';
+    showStep('pin-form', creating ? 'Create your admin PIN' : 'Enter your PIN');
+    $('pin-who').innerHTML = who(m);
     $('pin-help').hidden = !creating;
     $('pin-help').textContent = 'You\'ll enter this PIN each time you switch to your admin profile.';
     $('pin2-wrap').hidden = !creating;
     $('pin-input').value = ''; $('pin2-input').value = ''; $('pin-error').hidden = true;
     $('pin-input').focus();
   }
-  function signIn(m) {
+  function signIn(m, msg) {
     setUser(m.id); udlg.close(); render();
-    toast('Signed in as ' + m.name);
+    toast(msg || 'Signed in as ' + m.name);
   }
+
+  function joinError(msg, field) {
+    $('join-error').textContent = msg; $('join-error').hidden = !msg;
+    ['name', 'email'].forEach(function (k) { $('join-' + k).setAttribute('aria-invalid', String(k === field)); });
+    if (field) $('join-' + field).focus();
+  }
+  function hintOf(email) { return email.replace(/^(.)[^@]*/, '$1•••'); }
+  function addEmail(m, email) {
+    if (!email || m.email) return;
+    m.email = email; setUser(m.id); logAct('added their email'); save();
+  }
+  // Continue as someone who is already in the mess
+  function joinAs(m, email) {
+    if (m.role === 'Admin' && m.pin) { showPinStep(m); pendingEmail = email; return; }
+    addEmail(m, email); signIn(m);
+  }
+  joinForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = cleanName($('join-name').value), email = $('join-email').value.trim().toLowerCase(), admin = pendingUser;
+    if (!admin && !name) return joinError('Enter your name.', 'name');
+    if (!email) return joinError('Enter your email.', 'email');
+    if (!emailOk(email)) return joinError('That email doesn\'t look right.', 'email');
+    if (admin) return email === admin.email ? signIn(admin) : joinError('That\'s not it. ' + admin.name + ' joined with ' + hintOf(admin.email) + '.', 'email');
+    var known = sameEmail(email), m = known || sameName(name);
+    if (known) return joinAs(known, email);
+    if (!m) {
+      m = newMember(name, state.members.length ? 'Member' : 'Admin', email);
+      state.members.push(m); setUser(m.id); logAct('joined the mess'); save();
+      return signIn(m, 'Welcome, ' + name + '. You\'re in.');
+    }
+    if (m.email) return joinError(m.name + ' joined with ' + hintOf(m.email) + '. Use that email, or a different name if you\'re someone else.', 'email');
+    ask({ title: 'Is this you?', body: [m.name + ' is already in this mess' + (m.role === 'Admin' ? ', as an admin' : '') + '.'], ok: 'Yes, that\'s me', cancel: 'No' }).then(function (yes) {
+      if (yes) joinAs(m, email);
+      else joinError('Add something to your name, like "' + m.name + ' K", so people can tell you apart.', 'name');
+    });
+  });
+  $('join-back').addEventListener('click', showUserList);
+  $('join-open').addEventListener('click', function () { showJoin(); $('join-name').focus(); });
+
   $('user-list').addEventListener('click', function (e) {
     var b = e.target.closest('[data-pick]'); if (!b) return;
     var m = memberById(b.getAttribute('data-pick')); if (!m) return;
-    if (m.role === 'Admin') showPinStep(m); else signIn(m);
+    if (m.role !== 'Admin') signIn(m);
+    else if (m.pin || !m.email) showPinStep(m);
+    else { showJoin(m); $('join-email').focus(); }
   });
   $('pin-back').addEventListener('click', showUserList);
-  $('user-close').addEventListener('click', function () { if (me()) udlg.close(); });
-  udlg.addEventListener('click', function (e) { if (e.target === udlg && me()) udlg.close(); });
-  udlg.addEventListener('cancel', function (e) { if (!me()) e.preventDefault(); });
-  udlg.addEventListener('close', function () { if (!me()) openUserDialog(); });   // e.g. the Android back button
+  $('user-close').addEventListener('click', function () { udlg.close(); });
+  udlg.addEventListener('click', function (e) { if (e.target === udlg && !isGate() && joinForm.hidden) udlg.close(); });   // a stray tap can't lose what was typed
+  udlg.addEventListener('cancel', function (e) { if (isGate()) e.preventDefault(); });
+  udlg.addEventListener('close', function () { if (!me() && state.members.length) openUserDialog(); });   // e.g. the Android back button
   pinForm.addEventListener('submit', function (e) {
     e.preventDefault();
     var m = pendingUser, pin = $('pin-input').value.trim(), errEl = $('pin-error');
@@ -1563,7 +1643,7 @@
       m.pin = pinHash(m.id, pin);
       setUser(m.id); logAct('set an admin PIN'); save();
     }
-    signIn(m);
+    addEmail(m, pendingEmail); signIn(m);
   });
 
   // ---------- Online sync (Firebase) ----------
@@ -1773,7 +1853,7 @@
       delete m.pin;
       m.order = typeof m.order === 'number' ? m.order : i;
       if (m.id === meId) { m.role = 'Admin'; m.uid = user.uid; m.email = (user.email || '').toLowerCase() || null; }
-      else { m.uid = null; m.email = m.email && emailOk(m.email) ? m.email.toLowerCase() : null; }
+      else { m.uid = null; m.email = m.email && emailOk(m.email) && m.email.toLowerCase() !== (user.email || '').toLowerCase() ? m.email.toLowerCase() : null; }
     });
     var months = data ? Object.keys(data.meals).concat(data.expenses.map(function (e) { return e.date; })).map(function (d) { return d.slice(0, 7); }).sort() : [];
     var thisMonth = todayStr().slice(0, 7), firstMonth = months[0] && months[0] < thisMonth ? months[0] : thisMonth;
@@ -1787,7 +1867,11 @@
     b.commit().then(function () {
       // Step 2: everything else, written as the new admin
       var p = function (n, id) { return F.doc(db, 'messes', messId, n, id); }, ops = [];
-      members.forEach(function (m) { if (m.id !== meId) ops.push(['set', p('members', m.id), memberDoc(m)]); });
+      members.forEach(function (m) {
+        if (m.id === meId) return;
+        ops.push(['set', p('members', m.id), memberDoc(m)]);
+        if (m.email) ops.push(['set', F.doc(db, 'invites', m.email), { messId: messId, memberId: m.id, messName: name, memberName: m.name, invitedBy: mine.name }]);
+      });
       if (data) {
         Object.keys(data.meals).forEach(function (d) { if (Object.keys(data.meals[d]).length) ops.push(['set', p('days', d), { m: data.meals[d] }]); });
         data.expenses.forEach(function (e) { ops.push(['set', p('expenses', e.id), expenseDoc(e)]); });
