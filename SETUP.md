@@ -69,8 +69,8 @@ When it finishes, it prints your **Hosting URL**, for example `https://green-vil
 
 1. **You (the admin):** open the Hosting URL and click **Continue with Google**, then **Create mess**.
    - To keep the meals and expenses you've already entered, open the link **in the same browser you've been using** and choose **"Data saved in this browser"**. Then pick which member you are.
-   - Or, before step 2, open MessMate on the device that has your data and use **Quick Actions → Download backup**. Then choose **"A backup file"** here.
-2. **Invite members:** on the **Members** page, add each person's **Google email**, or use **Invite by email** on an existing member. Then click **Copy invite** and send them the message on WhatsApp or Messenger.
+   - Or, before step 2, open MessMate on the device that has your data and open **Settings** (tap your picture) → **Download backup**. Then choose **"A backup file"** here.
+2. **Invite members:** on the **Members** page, add each person's **Google email**, or open an existing member and choose **Invite by email**. Then open the member, choose **Copy invite message** and send them the message on WhatsApp or Messenger.
 3. **Members:** they open the link, sign in with that same Google account and tap **Join**. That's it. On a phone, they can use **Add to Home Screen** so it opens like an app.
 
 ---
@@ -83,14 +83,15 @@ When it finishes, it prints your **Hosting URL**, for example `https://green-vil
 | Add, edit or delete expenses | ✓ | ✓ |
 | See reports and the activity log | ✓ | ✓ |
 | Add or remove members, send invites, make admins | ✓ | — |
-| Quick Actions, clear all meals and expenses | ✓ | — |
+| Clear all meals and expenses (in Settings) | ✓ | — |
 
 The server enforces these limits, not just the screen. A removed member loses access immediately. Every change is recorded in the activity log with who made it.
 
 ## Good to know
 
-- **Works offline.** Changes made without internet are kept on the phone and sync automatically when it reconnects. The sidebar shows *All changes saved* or *Offline*.
+- **Works offline.** Changes made without internet are kept on the phone and sync automatically when it reconnects. On a computer, the side menu shows *All changes saved* or *Offline*. On a phone, a red cloud beside the month means changes aren't syncing right now.
 - **Sign-in only works from the web address**, not by double-clicking `index.html` on your computer. With `firebase-config.js` left as `null`, MessMate keeps working on one device as before.
 - **Updating later:** after changing any file, run `firebase deploy --only firestore:rules,hosting` again. Everyone gets the new version on their next refresh.
+- **Changing the design:** `styles.css` is generated from the classes used in `index.html`. After adding or changing a `class="..."`, run `npx tailwindcss@3.4.17 -o styles.css --minify` in this folder, or the new class will have no effect. New icons must also be added to the `icon_names` list near the top of `index.html`.
 - **Using your own domain:** if you add one under Hosting, also add it in **Authentication → Settings → Authorized domains**. If you don't, sign-in shows an "unauthorized domain" message.
 - **Cost:** a mess of 10–20 people uses a tiny share of the free daily limits. MessMate only loads the month you're viewing.
