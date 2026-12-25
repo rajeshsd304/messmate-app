@@ -755,13 +755,13 @@
       }).join(''), '', 480));
   }
   // One bar split by category, with the figures listed under it
-  function spendingCard(t, title, wide) {
+  function spendingCard(t) {
     var parts = CATEGORIES.map(function (c) { return { c: c, v: t.cats[c.key], pct: t.totalExp ? Math.round(t.cats[c.key] / t.totalExp * 100) : 0 }; });
-    return card(title, '<span class="text-sub text-muted tabular-nums">' + plural(t.expCount, 'expense') + '</span>', !t.totalExp ? emptyLine('No expenses in ' + monthLabel(month) + ' yet.') :
+    return card('Spending', '<span class="text-sub text-muted tabular-nums">' + plural(t.expCount, 'expense') + '</span>', !t.totalExp ? emptyLine('No expenses in ' + monthLabel(month) + ' yet.') :
       '<div class="px-4 lg:px-5 pb-3"><div class="flex gap-0.5 h-2 rounded-full overflow-hidden mb-2" aria-hidden="true">' + parts.filter(function (p) { return p.v; }).map(function (p) {
         return '<span class="h-full min-w-1" style="flex:' + p.v + ' 1 0;background:var(--cat-' + p.c.key + ')"></span>';
-      }).join('') + '</div><ul class="' + (wide ? 'xl:grid xl:grid-cols-3 xl:gap-x-10' : '') + '">' + parts.map(function (p) {
-        return '<li class="flex items-center gap-3 py-2">' + catTile(p.c, 'w-9 h-9 rounded-[10px]') + '<span class="flex-1 min-w-0 truncate">' + esc(p.c.label) + '</span><span class="text-sub text-muted tabular-nums">' + p.pct + '%</span><span class="w-20 ' + (wide ? 'xl:w-auto ' : '') + 'text-right font-semibold tabular-nums">' + taka(p.v) + '</span></li>';
+      }).join('') + '</div><ul>' + parts.map(function (p) {
+        return '<li class="flex items-center gap-3 py-2">' + catTile(p.c, 'w-9 h-9 rounded-[10px]') + '<span class="flex-1 min-w-0 truncate">' + esc(p.c.label) + '</span><span class="text-sub text-muted tabular-nums">' + p.pct + '%</span><span class="w-20 text-right font-semibold tabular-nums">' + taka(p.v) + '</span></li>';
       }).join('') + '</ul></div>', 'data-keep');
   }
 
@@ -1084,7 +1084,6 @@
     if (expFilter.member !== 'all' && !memberById(expFilter.member)) expFilter.member = 'all';
     var option = function (v, label, cur) { return '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + esc(label) + '</option>'; };
     $('view-expenses').innerHTML =
-      spendingCard(t, taka(t.totalExp) + ' spent', true) +
       '<section class="card overflow-hidden min-w-0" aria-label="All expenses"><div class="p-4 lg:px-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-line">' +
         '<div class="shrink-0"><h2 class="font-display text-h2">All expenses</h2><p id="exp-count" class="text-sub text-muted tabular-nums" role="status"></p></div>' +
         '<div class="grid grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:flex items-center gap-2">' +
@@ -1257,7 +1256,7 @@
           table(th('Member') + th('Lunch', 1) + th('Dinner', 1) + th('Guests', 1) + th('Meals', 1) + th('Cost', 1) + th('Paid', 1) + th('Balance', 1), t.rows.map(function (r) {
             return '<tr>' + person(r.m) + td(r.lunch, 1) + td(r.dinner, 1) + td(r.guests, 1) + td(num(r.meals), 1) + td(taka(r.cost), 1) + td(taka(r.paid), 1) + td(balanceInline(r.bal), 1) + '</tr>';
           }).join(''), td('Total') + td(total('lunch'), 1) + td(total('dinner'), 1) + td(total('guests'), 1) + td(num(t.totalMeals), 1) + td(taka(total('cost')), 1) + td(taka(total('paid')), 1) + td('', 1), 620)) +
-          '<p class="px-1 pt-2 text-sub text-muted">Cost is meals × meal rate. Balance is what each member paid minus their cost.</p></div>' + spendingCard(t, 'Spending') + '</div>';
+          '<p class="px-1 pt-2 text-sub text-muted">Cost is meals × meal rate. Balance is what each member paid minus their cost.</p></div>' + spendingCard(t) + '</div>';
   }
 
   function csvCell(v) {
